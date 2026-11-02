@@ -489,14 +489,14 @@ function draw0(){if(tab!="vstat")dc=0;
   <h3>Profile picture</h3><button class="btn sec" data-a="pfp">Change profile picture</button>${S.pfp?`<button class="btn sec" data-a="rpfp">Remove profile picture</button>`:""}
   <h3>Channel description</h3><textarea id="ab" class="si" maxlength="300" style="border-radius:8px;height:70px" placeholder="Tell people what your channel is about">${dsc(S.about||"")}</textarea><button class="btn" data-a="about">Save channel description</button>
   <h3>Awards</h3>${awards()}<button class="btn sec" data-a="tab" data-p="help" style="margin-top:10px">How to play</button><button class="btn sec" data-a="tab" data-p="ach">Achievements (${n(Object.keys(S.ach||{}).length)}/${n(ACH.length)})</button>
-  <h3>Sound</h3>${chips([[1,"On"],[0,"Off"]],S.sfx==0?0:1,"sfx")}<h3>Number format</h3>${chips([[0,"Full (1,000)"],[1,"Short (1K)"]],S.nf?1:0,"nf")}<h3>Lifetime stats</h3><div class="card"><div class="rw" style="border:0"><span>Videos made</span><b>${n(S.vids.length)}</b></div><div class="rw"><span>Total views</span><b>${n(S.views)}</b></div><div class="rw"><span>Comments received</span><b>${n(S.cid||0)}</b></div><div class="rw"><span>Super tips earned</span><b>${m(S.stot||0)}</b></div><div class="rw"><span>Total earned</span><b>${m(S.er||0)}</b></div><div class="rw"><span>Best video</span><b>${n(Math.max(0,...S.vids.map(v=>v.views)))} views</b></div><div class="rw"><span>Days played</span><b>${n(Math.floor(S.t/24))}</b></div></div><h3>Game speed</h3>${chips([[1,"1x"],[2,"2x"],[3,"3x"],[5,"5x"],[10,"10x"]],S.gs||1,"gs")}<h3>Losing subscribers</h3>${chips([[0,"On"],[1,"Off"]],S.nol?1:0,"nol")}<p style="color:var(--mut);margin:4px 0 0;font-size:12px">On: weak videos, clickbait, long breaks and drama can cost you subscribers. Off: you never lose any.</p><h3>Notification badges</h3>${chips([[0,"Show"],[1,"Hide"]],S.nbo?1:0,"nbo")}<h3>Theme</h3>${chips([["auto","Auto"],["light","Light"],["dark","Dark"]],S.th||"auto","th2")}
+  ${window.ytsCheckUpdate?`<h3>App version</h3><p style="color:var(--mut);margin:0 0 6px">YouTube Sim ${esc(window.ytsVer||"")}</p><button class="btn sec" data-a="chkupd">Check for updates</button>`:""}<h3>Sound</h3>${chips([[1,"On"],[0,"Off"]],S.sfx==0?0:1,"sfx")}<h3>Number format</h3>${chips([[0,"Full (1,000)"],[1,"Short (1K)"]],S.nf?1:0,"nf")}<h3>Lifetime stats</h3><div class="card"><div class="rw" style="border:0"><span>Videos made</span><b>${n(S.vids.length)}</b></div><div class="rw"><span>Total views</span><b>${n(S.views)}</b></div><div class="rw"><span>Comments received</span><b>${n(S.cid||0)}</b></div><div class="rw"><span>Super tips earned</span><b>${m(S.stot||0)}</b></div><div class="rw"><span>Total earned</span><b>${m(S.er||0)}</b></div><div class="rw"><span>Best video</span><b>${n(Math.max(0,...S.vids.map(v=>v.views)))} views</b></div><div class="rw"><span>Days played</span><b>${n(Math.floor(S.t/24))}</b></div></div><h3>Game speed</h3>${chips([[1,"1x"],[2,"2x"],[3,"3x"],[5,"5x"],[10,"10x"]],S.gs||1,"gs")}<h3>Losing subscribers</h3>${chips([[0,"On"],[1,"Off"]],S.nol?1:0,"nol")}<p style="color:var(--mut);margin:4px 0 0;font-size:12px">On: weak videos, clickbait, long breaks and drama can cost you subscribers. Off: you never lose any.</p><h3>Notification badges</h3>${chips([[0,"Show"],[1,"Hide"]],S.nbo?1:0,"nbo")}<h3>Theme</h3>${chips([["auto","Auto"],["light","Light"],["dark","Dark"]],S.th||"auto","th2")}
   <h3>Backup</h3><textarea id="sv" class="si" style="border-radius:8px;height:70px" placeholder="Export shows your save here. Paste a save here to import."></textarea><button class="btn sec" data-a="exp">Export save</button><button class="btn sec" data-a="imp">Import save</button><button class="btn sec" data-a="repair">Repair save</button>
   <h3>Danger zone</h3><button class="btn" style="background:#c00;color:#fff" data-a="wipe">Delete progress</button>`}
 
  const sc=$("m").scrollTop,kk=tab+st+at+cf+ct+dt+cmode,cs=[...document.querySelectorAll(".car")].map(x=>x.scrollLeft);$("m").innerHTML=h;$("m").scrollTop=kk==lk?sc:0;if(kk==lk)document.querySelectorAll(".car").forEach((x,i)=>{x.scrollLeft=cs[i]||0});lk=kk;live();liveUI();tutCheck();if(tab=="studio")spark()}
 document.addEventListener("click",e=>{const el=e.target.closest("[data-a]");if(!el)return;const a=el.dataset.a,p=el.dataset.p;
  if(a=="tab"){tab=p;draw()}else if(a=="watch"){if(tab!="watch")pt=tab;wv=+p;tab="watch";draw()}else if(a=="back"){tab=pt&&pt!="watch"?pt:"home";draw()}else if(a=="so"){so=p;draw()}else if(a=="logo"){const nw=Date.now();lg=nw-lt<2500?lg+1:1;lt=nw;if(tab=="dev"&&dfound()){lg=0;tab="you";draw()}else if(lg>=7||dfound()){lg=0;try{localStorage.setItem("ytsim_dkf","1")}catch(e){}tab="dev";draw();const i=$("cin");i&&i.focus()}else $("m").scrollTop=0}else if(a=="devgo")devgo();else if(a=="clrn"){S.nt=[];S.ev.forEach(e=>{if(!e.s)e.s=3});draw();toast("Notifications cleared")}else if(a=="nbo"){S.nbo=+p;draw()}else if(a=="nol"){S.nol=+p;draw()}else if(a=="tutskip"){S.tut2=-1;tutRender();save();toast("Tutorial skipped. Replay it from You, How to play")}else if(a=="tutnext"){S.tut2++;tutCheck()}else if(a=="tutgo"){tab=p;if(p=="home")ct="feed";draw()}else if(a=="tutdone"){S.tut2=-1;S.rb=S.t+24;note("Tutorial complete: +25% views for 24 hours");tutRender();modal("Tutorial complete","You earned +25% views for 24 hours. Have fun!","#43a047");save()}else if(a=="tutstart"){S.tut2=0;tutKey="";tab="home";draw()}
- else if(a=="mdc"){mq.shift();showMd()}else if(a=="sfx"){S.sfx=+p;draw()}else if(a=="nf"){S.nf=+p;draw()}else if(a=="pl"){hT=p;ct="feed";tab="home";draw()}else if(a=="km"){km=km==+p?0:+p;kd=0;draw()}else if(a=="kdel"){if(kd==+p){const id=+p;S.vids=S.vids.filter(x=>x.id!=id);S.cm=S.cm.filter(c=>c.v!=id);kd=0;km=0;save();draw()}else{kd=+p;draw()}}else if(a=="sxv"){sx[p]=!sx[p];draw()}else if(a=="plx"){hT="";draw()}else if(a=="ht"){const c=S.cm.find(x=>x.id==+p);if(c){c.h=!c.h;if(c.h)S.sf=(S.sf||0)+.05;draw()}}
+ else if(a=="chkupd"){if(window.ytsCheckUpdate)window.ytsCheckUpdate(true)}else if(a=="mdc"){mq.shift();showMd()}else if(a=="sfx"){S.sfx=+p;draw()}else if(a=="nf"){S.nf=+p;draw()}else if(a=="pl"){hT=p;ct="feed";tab="home";draw()}else if(a=="km"){km=km==+p?0:+p;kd=0;draw()}else if(a=="kdel"){if(kd==+p){const id=+p;S.vids=S.vids.filter(x=>x.id!=id);S.cm=S.cm.filter(c=>c.v!=id);kd=0;km=0;save();draw()}else{kd=+p;draw()}}else if(a=="sxv"){sx[p]=!sx[p];draw()}else if(a=="plx"){hT="";draw()}else if(a=="ht"){const c=S.cm.find(x=>x.id==+p);if(c){c.h=!c.h;if(c.h)S.sf=(S.sf||0)+.05;draw()}}
  else if(a=="hire"){const t=TEAM.find(x=>x[0]==p);if(t&&!S.team[p]&&S.cash>=t[3]){S.cash-=t[3];S.team[p]=1;note("Hired: "+t[1]);draw()}}
  else if(a=="evr"){const q=p.split(":").map(Number),e=S.ev.find(x=>x.id==q[0]);if(e&&!e.s){e.s=q[1];const b=S.dd[S.dd.length-1];if(e.k=="drama"){const l=Math.min(S.subs,Math.max(1,Math.floor(S.subs*(q[1]==1?.003:.012))));S.subs-=l;if(b)b.l=(b.l||0)+l;if(q[1]==2)S.alg={m:.9,until:S.t+48};toast((q[1]==1?"You apologized and lost ":"The backlash cost you ")+n(l)+" subscribers")}else if(q[1]==1){if(e.k=="collab"){S.subs+=e.g;if(b)b.s+=e.g;toast("Collab done: +"+n(e.g)+" subscribers")}else{S.cash+=e.g;if(b)b.r+=e.g;S.er=(S.er||0)+e.g;toast("Sponsorship paid "+m0(e.g))}}draw()}}
  else if(a=="wcm"){const v=S.vids.find(x=>x.id==+p),t=dsc($("wc").value.trim()).slice(0,200);if(v&&t){S.cm.unshift({id:++S.cid,v:v.id,u:"@you",x:t,t:S.t,r:1});v.cc=(v.cc||0)+1;S.cm.length=Math.min(S.cm.length,40);draw()}}
@@ -532,14 +532,44 @@ let lt0=Date.now();
 setInterval(()=>{if(liv&&!window.pz)liveFast()},120);
 setInterval(()=>{const now=Date.now(),k=Math.floor((now-lt0)/1000);if(k<1)return;lt0+=k*1000;if(window.pz)return;if(liv){for(let i=0;i<Math.min(k,400)&&liv;i++)liveTick()}if(k>5)away(k);else for(let i=0;i<k*(S.gs||1)*(window.sp||1);i++)tick()},250);
 </script><script>
-(function(){try{var C=window.Capacitor;if(!C||!C.Plugins)return;var P=C.Plugins;
-try{if(P.StatusBar){P.StatusBar.setBackgroundColor({color:"#0f0f0f"});P.StatusBar.setStyle({style:"DARK"})}}catch(e){}
-try{if(P.App){
-P.App.addListener("backButton",function(){try{
- if(typeof mq!="undefined"&&mq.length){mq.shift();showMd();return}
- if(typeof tab!="undefined"&&tab!="home"){var prev=(typeof pt!="undefined"&&pt&&pt!="watch"&&pt!="vstat")?pt:"home";tab=(tab=="vstat")?"studio":(tab=="watch"?prev:"home");draw();return}
- P.App.exitApp()}catch(e){P.App.exitApp()}});
-P.App.addListener("appStateChange",function(s){try{if(!s.isActive)save()}catch(e){}})}}catch(e){}
+(function(){try{var C=window.Capacitor;if(!C)return;
+function plug(n){try{return (C.Plugins&&C.Plugins[n])||(C.registerPlugin&&C.registerPlugin(n))}catch(e){return null}}
+var SB=plug("StatusBar"),AP=plug("App"),UP=plug("ApkInstaller");
+try{if(SB){SB.setBackgroundColor({color:"#0f0f0f"});SB.setStyle({style:"DARK"})}}catch(e){}
+var FEED="https://raw.githubusercontent.com/Fluffytigerclaw/youtube-sim-updates/main/",cur=0,last=0,shown=false;
+window.ytsVer="";
+function info(){return AP&&AP.getInfo?AP.getInfo().then(function(i){cur=parseInt(i.build,10)||0;window.ytsVer="v"+i.version+" (build "+i.build+")";return i}):Promise.reject(new Error("no app info"))}
+function el(id){return document.getElementById(id)}
+function overlay(j){if(el("ytsupd"))return;shown=true;
+ var d=document.createElement("div");d.id="ytsupd";d.style.cssText="position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.72);z-index:99999;display:flex;align-items:center;justify-content:center;padding:24px;font-family:Roboto,system-ui,sans-serif";
+ d.innerHTML='<div style="background:#272727;color:#fff;border-radius:20px;padding:24px;max-width:340px;width:100%;text-align:center"><div style="width:64px;height:64px;margin:0 auto 12px;background:#e62117;border-radius:16px;display:flex;align-items:center;justify-content:center"><div style="width:0;height:0;border-left:22px solid #fff;border-top:14px solid transparent;border-bottom:14px solid transparent;margin-left:6px"></div></div><div style="font-size:20px;font-weight:700;margin-bottom:6px">Hey! There is an update.</div><div id="ytsn" style="color:#aaa;font-size:14px;margin-bottom:14px;white-space:pre-wrap"></div><div id="ytsb" style="height:6px;background:#0f0f0f;border-radius:3px;overflow:hidden;display:none;margin-bottom:12px"><div id="ytsp" style="height:100%;width:0;background:#f00"></div></div><div id="ytsm" style="color:#aaa;font-size:13px;min-height:18px;margin-bottom:10px"></div><button id="ytsu" style="width:100%;background:#fff;color:#0f0f0f;border:0;border-radius:22px;padding:13px;font-weight:700;font-size:15px;font-family:inherit">Update</button><button id="ytsl" style="width:100%;background:transparent;color:#aaa;border:0;padding:12px;font-size:14px;font-family:inherit">Later</button></div>';
+ document.body.appendChild(d);
+ el("ytsn").textContent=(j.versionName?"Version "+j.versionName:"")+(j.notes?"\n"+String(j.notes).trim():"");
+ function msg(t){el("ytsm").textContent=t}
+ el("ytsl").onclick=function(){d.parentNode&&d.parentNode.removeChild(d)};
+ el("ytsu").onclick=function(){var bu=el("ytsu");bu.disabled=true;msg("Checking...");
+  UP.canInstall().then(function(r){
+   if(!r||!r.allowed){msg("Turn on Allow from this source for YouTube Sim, then come back and tap Update again.");bu.disabled=false;return UP.openSettings()}
+   try{save()}catch(e){}
+   el("ytsb").style.display="block";msg("Downloading...");
+   UP.addListener("progress",function(e){el("ytsp").style.width=e.percent+"%";msg("Downloading "+e.percent+"%")});
+   return UP.install({url:j.url}).then(function(){msg("Almost done. Tap Install on the next screen.");bu.disabled=false});
+  }).catch(function(e){msg("Update failed. Check your connection and try again.");bu.disabled=false})}}
+function check(manual){if(!UP||!AP){if(manual&&typeof toast=="function")toast("Updates are only available in the app");return}
+ last=Date.now();
+ info().then(function(){return fetch(FEED+"latest.json?t="+Date.now(),{cache:"no-store"})}).then(function(r){return r.json()}).then(function(j){
+  if(j&&j.versionCode>cur){if(!shown||manual)overlay(j)}else if(manual&&typeof toast=="function")toast("You have the latest version")
+ }).catch(function(){if(manual&&typeof toast=="function")toast("Could not check for updates")})}
+window.ytsCheckUpdate=check;
+try{if(AP){
+ AP.addListener("backButton",function(){try{
+  if(el("ytsupd")){el("ytsl").onclick();return}
+  if(typeof mq!="undefined"&&mq.length){mq.shift();showMd();return}
+  if(typeof tab!="undefined"&&tab!="home"){var prev=(typeof pt!="undefined"&&pt&&pt!="watch"&&pt!="vstat")?pt:"home";tab=(tab=="vstat")?"studio":(tab=="watch"?prev:"home");draw();return}
+  AP.exitApp()}catch(e){AP.exitApp()}});
+ AP.addListener("appStateChange",function(s){try{if(!s.isActive)save();else if(Date.now()-last>600000)check(false)}catch(e){}})}}catch(e){}
+info().catch(function(){});
+setTimeout(function(){check(false)},4000);
 }catch(e){}})();
 </script>
 </body></html>

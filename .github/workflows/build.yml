@@ -30,6 +30,32 @@ jobs:
         run: |
           cp android/app/build/outputs/apk/debug/app-debug.apk YouTube-Sim.apk
           gh release create "v1.0.${{ github.run_number }}" YouTube-Sim.apk --title "YouTube Sim build ${{ github.run_number }}" --notes "Debug APK built from commit ${{ github.sha }}. Install it on your phone and allow installs from your browser or file manager."
+      - name: Publish update feed (public updates repo)
+        if: success()
+        env:
+          DEPLOY_KEY: ${{ secrets.UPDATES_DEPLOY_KEY }}
+          RUN_NO: ${{ github.run_number }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan github.com >> ~/.ssh/known_hosts 2>/dev/null
+          cp android/app/build/outputs/apk/debug/app-debug.apk /tmp/YouTube-Sim.apk
+          SIZE=$(stat -c%s /tmp/YouTube-Sim.apk)
+          SHA=$(sha256sum /tmp/YouTube-Sim.apk | cut -d' ' -f1)
+          NOTES=$(printf '%s' "$COMMIT_MSG" | head -n1)
+          rm -rf /tmp/upd && mkdir /tmp/upd && cd /tmp/upd
+          git init -q -b main
+          cp /tmp/YouTube-Sim.apk .
+          jq -n --argjson vc "$RUN_NO" --arg vn "1.0.$RUN_NO" --arg url "https://raw.githubusercontent.com/Fluffytigerclaw/youtube-sim-updates/main/YouTube-Sim.apk?v=$RUN_NO" --argjson size "$SIZE" --arg sha "$SHA" --arg notes "$NOTES" '{versionCode:$vc,versionName:$vn,url:$url,size:$size,sha256:$sha,notes:$notes}' > latest.json
+          printf '# YouTube Sim updates\n\nThis repo only holds the latest APK and latest.json for the in-app updater.\n' > README.md
+          git config user.name "youtube-sim-ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Build $RUN_NO"
+          git remote add origin git@github.com:Fluffytigerclaw/youtube-sim-updates.git
+          git push -q --force origin main
       - name: Report build errors as an issue
         if: failure()
         env:

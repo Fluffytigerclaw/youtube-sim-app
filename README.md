@@ -7,3 +7,8 @@ Install the APK from the latest release on your phone. Builds are signed with th
 so new versions update the old app and keep your save.
 
 To change the game, edit `www/index.html` and push.
+
+## In-app updates
+After a build succeeds, the workflow publishes `latest.json` and the APK to the public
+`youtube-sim-updates` repo. The app checks that feed, shows "Hey! There is an update.",
+downloads the APK inside the app and opens the Android installer.
