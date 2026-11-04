@@ -3,6 +3,15 @@
   "appName": "YouTube Sim",
   "webDir": "www",
   "backgroundColor": "#0f0f0f",
-  "server": { "androidScheme": "https" },
-  "android": { "backgroundColor": "#0f0f0f" }
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#0f0f0f"
+  },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  }
 }
