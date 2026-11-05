@@ -277,16 +277,33 @@ function aiLoad(){try{AI.cfg=JSON.parse(localStorage.getItem("ytsim_ai")||"null"
 function aiSave(){try{localStorage.setItem("ytsim_ai",JSON.stringify(AI.cfg))}catch(e){}}
 const aiHas=()=>!!(AI.cfg&&AI.cfg.key);
 const aiOn=k=>aiHas()&&AI.cfg[k]!==0&&AI.fails<4;
-function aiProv(){const c=AI.cfg||{},k=String(c.key||"").trim();if(c.prov&&c.prov!="auto")return c.prov;return k.startsWith("AIza")?"gemini":k.startsWith("AQ.")?"vertex":k.startsWith("sk-ant")?"claude":k.startsWith("sk-")?"openai":"gemini"}
-const aiModel=()=>String((AI.cfg||{}).model||"").trim()||({gemini:"gemini-2.0-flash",vertex:"gemini-2.5-flash",openai:"gpt-4o-mini",claude:"claude-haiku-4-5"})[aiProv()];
-async function aiAsk(prompt,maxTok){const k=String(AI.cfg.key).trim(),p=aiProv(),m=aiModel();let url,opt;
- if(p=="gemini"||p=="vertex"){url=(p=="gemini"?"https://generativelanguage.googleapis.com/v1beta/models/"+m+":generateContent?key=":"https://aiplatform.googleapis.com/v1/publishers/google/models/"+m+":generateContent?key=")+encodeURIComponent(k);opt={method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{temperature:1,maxOutputTokens:maxTok||700}})}}
- else if(p=="openai"){url="https://api.openai.com/v1/chat/completions";opt={method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+k},body:JSON.stringify({model:m,messages:[{role:"user",content:prompt}],temperature:1,max_tokens:maxTok||700})}}
+function aiProv(){const c=AI.cfg||{},k=String(c.key||"").trim();if(c.prov&&c.prov!="auto")return c.prov;if(c.det)return c.det;return k.startsWith("sk-ant")?"claude":k.startsWith("sk-")?"openai":"gemini"}
+const aiModel=(pv)=>{pv=pv||aiProv();const m=String((AI.cfg||{}).model||"").trim();return m||({gemini:"gemini-flash-latest",vertex:"gemini-2.5-flash",openai:"gpt-4o-mini",claude:"claude-haiku-4-5"})[pv]};
+function aiErr(pv,status,text){let msg="";try{msg=String((JSON.parse(text).error||{}).message||"")}catch(e){msg=String(text||"")}
+ const low=msg.toLowerCase(),name={gemini:"Gemini",vertex:"Vertex",openai:"OpenAI",claude:"Claude"}[pv];
+ if(status==403&&(low.includes("not been used")||low.includes("disabled")))return name+": this key's Google project has the AI API turned off. Create a Gemini API key at aistudio.google.com/apikey and paste it here, or enable the API in Google Cloud.";
+ if(status==400&&low.includes("api key"))return name+": the key was rejected. Check that you pasted all of it.";
+ if(status==401||status==403)return name+": the key was not accepted ("+status+").";
+ if(status==404)return name+": that model was not found. Clear the Model box or type another model name.";
+ if(status==429)return name+": too many requests. Wait a minute and try again.";
+ return name+": HTTP "+status+" "+msg.slice(0,100)}
+async function aiCall(pv,prompt,maxTok,model){const k=String(AI.cfg.key).trim(),m=model||aiModel(pv),tok=Math.max(1024,(maxTok||700)*3);let url,opt;
+ if(pv=="gemini"||pv=="vertex"){url=(pv=="gemini"?"https://generativelanguage.googleapis.com/v1beta/models/"+m+":generateContent?key=":"https://aiplatform.googleapis.com/v1/publishers/google/models/"+m+":generateContent?key=")+encodeURIComponent(k);opt={method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{temperature:1,maxOutputTokens:tok}})}}
+ else if(pv=="openai"){url="https://api.openai.com/v1/chat/completions";opt={method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+k},body:JSON.stringify({model:m,messages:[{role:"user",content:prompt}],temperature:1,max_tokens:maxTok||700})}}
  else{url="https://api.anthropic.com/v1/messages";opt={method:"POST",headers:{"Content-Type":"application/json","x-api-key":k,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:m,max_tokens:maxTok||700,messages:[{role:"user",content:prompt}]})}}
- const r=await fetch(url,opt),t=await r.text();if(!r.ok)throw new Error("HTTP "+r.status+" "+t.slice(0,140));const j=JSON.parse(t);
- return p=="openai"?j.choices[0].message.content:p=="claude"?j.content.map(x=>x.text||"").join(""):j.candidates[0].content.parts.map(x=>x.text||"").join("")}
+ const r=await fetch(url,opt),t=await r.text();if(!r.ok){const e=new Error(aiErr(pv,r.status,t));e.status=r.status;e.kind=/not been used|disabled/i.test(t)&&r.status==403?"off":"";throw e}
+ const j=JSON.parse(t),out=pv=="openai"?j.choices[0].message.content:pv=="claude"?j.content.map(x=>x.text||"").join(""):(((j.candidates||[])[0]||{}).content||{parts:[]}).parts.map(x=>x.text||"").join("");
+ if(!out)throw new Error(({gemini:"Gemini",vertex:"Vertex",openai:"OpenAI",claude:"Claude"})[pv]+": the AI returned an empty answer. Try again.");return out}
+async function aiAsk(prompt,maxTok){const c=AI.cfg,k=String(c.key||"").trim();let order;
+ if(c.prov&&c.prov!="auto")order=[c.prov];else if(k.startsWith("AQ."))order=c.det==="vertex"?["vertex","gemini"]:["gemini","vertex"];else order=[aiProv()];
+ const errs=[];
+ for(const pv of order){const models=(pv=="gemini"&&!String(c.model||"").trim())?[aiModel(pv),"gemini-2.5-flash","gemini-2.0-flash"]:[aiModel(pv)];
+  for(const m of models){try{const out=await aiCall(pv,prompt,maxTok,m);if(!c.prov||c.prov=="auto"){if(c.det!==pv){c.det=pv;aiSave()}}return out}catch(e){if(e.status==404&&m!==models[models.length-1])continue;errs.push(e);break}}
+  if(errs.length&&![400,401,403,404].includes(errs[errs.length-1].status))break}
+ if(errs.length>1&&errs.every(e=>e.kind=="off"))throw new Error("This key's Google project has the AI API turned off (tried Gemini and Vertex). Create a Gemini API key at aistudio.google.com/apikey and paste it here, or enable the API in Google Cloud.");
+ throw new Error(errs.map(e=>e.message).join(" "))}
 function aiJson(t){const m=String(t).match(/\{[\s\S]*\}|\[[\s\S]*\]/);return JSON.parse(m?m[0]:t)}
-async function aiItems(prompt,maxTok){try{const j=aiJson(await aiAsk(prompt,maxTok)),a=Array.isArray(j)?j:(j.items||j.messages||[]);AI.fails=0;AI.err="";return a}catch(e){AI.fails++;AI.err=String(e&&e.message||e).slice(0,160);return null}}
+async function aiItems(prompt,maxTok){try{const j=aiJson(await aiAsk(prompt,maxTok)),a=Array.isArray(j)?j:(j.items||j.messages||[]);AI.fails=0;AI.err="";return a}catch(e){AI.fails++;AI.err=String(e&&e.message||e).slice(0,300);return null}}
 const aiClean=x=>String(x==null?"":(typeof x=="object"?(x.x||x.text||x.message||""):x)).replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}]/gu,"").replace(/[<>&"\n\r]/g," ").replace(/\s+/g," ").trim().slice(0,120);
 function aiChatTick(L){if(!aiOn("chat")||AI.busy||(L.aic||0)>=40||(L.ai||[]).length>12||Date.now()-(L.aiT||0)<7000)return;L.aiT=Date.now();AI.busy=1;L.aic=(L.aic||0)+1;
  const you=L.msgs.filter(m=>m.u=="@you").slice(-3).map(m=>m.x);
@@ -299,7 +316,7 @@ function replyTo(c,t){if(!c.r){c.r=1;S.rp=(S.rp||0)+1;S.sf=(S.sf||0)+.3}c.rep=(c
 const rcard=c=>`<span class="chip ${c.lk?"on":""}" data-a="clk" data-p="${c.id}" style="margin:0 8px 0 0">Like ${n((c.lc||0)+(c.lk?1:0))}</span>`+(c.rep||[]).map(q=>`<div class="cm" style="margin:8px 0 0 12px"><b>${q.you?"You":esc(c.u)}</b> ${esc(q.x)}${q.liked?`<br><small style="color:var(--mut)">Liked by ${esc(c.u)}</small>`:""}</div>`).join("")+(rpy==c.id?`<div class="sb" style="margin-top:8px"><input id="rpi" class="si" placeholder="Reply to ${esc(c.u)}" maxlength="120" autocomplete="off"><button class="btn" data-a="rsend" data-p="${c.id}" style="width:auto;margin:0;padding:10px 18px">Send</button></div><div class="chips" style="margin-top:6px">${["Thanks for watching!","Glad you liked it","Appreciate you"].map(t=>`<span data-a="rq" data-p="${c.id}|${t}">${t}</span>`).join("")}</div>`:c.r?"<small>Replied</small>":`<button class="btn" data-a="reply" data-p="${c.id}" style="width:auto;padding:8px 18px">Reply</button>`);
 const aiUI=()=>{const c=AI.cfg||{},has=aiHas(),k=String(c.key||"");
  return `<h3>AI viewers (optional)</h3><p style="color:var(--mut);margin:0 0 8px;font-size:13px">Use your own AI key so live chat and comments are written by AI and your replies get real answers. The key stays on this device only and is not included in backups.${window.Capacitor?"":" This works in the Android app, not in the browser preview."}</p>`
- +(has?`<div class="card"><b>Key saved</b> (${esc(k.slice(0,4))}...${esc(k.slice(-4))}) using ${esc(aiProv())}, model ${esc(aiModel())}<br><small style="color:var(--mut)">${AI.err?esc(AI.err):"Tap Test connection to check it"}</small></div>`:"")
+ +(has?`<div class="card"><b>Key saved</b> (${esc(k.slice(0,4))}...${esc(k.slice(-4))}) using ${esc(aiProv())}${(c.prov&&c.prov!="auto")||c.det?"":" (auto: tries Gemini, then Vertex)"}, model ${esc(aiModel())}<br><small style="color:var(--mut)">${AI.err?esc(AI.err):"Tap Test connection to check it"}</small></div>`:"")
  +`<input id="aik" class="si" type="password" autocomplete="off" placeholder="${has?"Paste a new key to replace it":"Paste your API key"}"><input id="aim" class="si" style="margin-top:8px" placeholder="Model (optional)" value="${esc(c.model||"")}">`
  +chips([["auto","Auto-detect"],["gemini","Gemini"],["vertex","Vertex AI"],["openai","OpenAI"],["claude","Claude"]],c.prov||"auto","aip")
  +`<button class="btn" data-a="aisave">Save</button>`+(has?`<button class="btn sec" data-a="aitest">Test connection</button><div class="rw"><span>AI live chat</span><span class="chip ${c.chat!==0?"on":""}" data-a="aitg" data-p="chat">${c.chat!==0?"On":"Off"}</span></div><div class="rw"><span>AI comments and replies</span><span class="chip ${c.cm!==0?"on":""}" data-a="aitg" data-p="cm">${c.cm!==0?"On":"Off"}</span></div><button class="btn sec" data-a="airm">Remove key</button>`:"")};
