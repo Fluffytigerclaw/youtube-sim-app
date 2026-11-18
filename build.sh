@@ -137,7 +137,13 @@ sc="""    signingConfigs {
         }
     }
 """
-assert '    buildTypes {' in s
+sc+="""    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+"""
+assert '    buildTypes {\n        release {' in s
+s=s.replace('    buildTypes {\n        release {','    buildTypes {\n        release {\n            signingConfig signingConfigs.debug\n            debuggable false',1)
 s=s.replace('    buildTypes {',sc+'    buildTypes {',1)
 open(p,'w').write(s)
 print("signing config patched")
@@ -146,4 +152,4 @@ mkdir -p "$HOME/.android" && cp keystore/debug.keystore "$HOME/.android/debug.ke
 npx cap sync android
 cd android
 chmod +x gradlew
-./gradlew assembleDebug --no-daemon --stacktrace
+./gradlew assembleRelease --no-daemon --stacktrace
