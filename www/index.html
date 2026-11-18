@@ -751,6 +751,29 @@ if(typeof TUT!="undefined"&&!TUT.__x){TUT.__x=1;TUT.splice(TUT.length-1,0,
 }catch(e){try{console.error("addon2",e)}catch(_){}}})();
 </script>
 <script>
+/* Build 18 add-on: live side stats panel (viewer graph and subscribers) */
+(function(){try{
+function X(){if(!S.x||typeof S.x!="object")S.x={};if(!("lsp"in S.x))S.x.lsp=0;if(!("lps"in S.x))S.x.lps="r";return S.x}
+var st=document.createElement("style");st.id="xs3";st.textContent='#lrow{display:flex;gap:8px;min-height:0}body.live-on #lrow{flex:1 1 auto;min-height:170px}#lrow #lchat{flex:1 1 0;min-width:0;height:auto;min-height:0}#lside{width:38%;max-width:190px;flex:none;background:var(--card);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:2px;overflow:hidden}#lside small{color:var(--mut);font-size:11px;display:block}#lside b{font-size:20px;display:block;line-height:1.15}#lgraph{width:100%;height:64px;margin:2px 0 6px;display:block}#lspt{margin:0 8px 0 auto;padding:4px 10px;font-size:12px}';document.head.appendChild(st);
+function panel(){var c=document.getElementById("lchat");if(!c||!liv)return;var x=X(),on=!!x.lsp,row=document.getElementById("lrow"),lcc=document.getElementById("lcc");
+if(lcc&&!document.getElementById("lspt")){var t=document.createElement("span");t.id="lspt";t.className="chip";t.setAttribute("data-a","x_lsp");lcc.parentNode.insertBefore(t,lcc)}
+var t2=document.getElementById("lspt");if(t2){t2.textContent=on?"Side stats: On":"Side stats: Off";t2.className="chip"+(on?" on":"")}
+if(on&&!row){row=document.createElement("div");row.id="lrow";c.parentNode.insertBefore(row,c);row.appendChild(c);var s=document.createElement("div");s.id="lside";s.innerHTML='<small>Watching now</small><b id="lsw"></b><canvas id="lgraph"></canvas><small>Subscribers</small><b id="lss"></b><small id="lsg"></small>';if(x.lps=="l")row.insertBefore(s,c);else row.appendChild(s)}
+else if(!on&&row){row.parentNode.insertBefore(c,row);row.parentNode.removeChild(row)}
+else if(on&&row){var sd=document.getElementById("lside");if(sd){if(x.lps=="l"&&sd.nextSibling===c||x.lps!="l"&&sd.previousSibling===c){}else if(x.lps=="l")row.insertBefore(sd,c);else row.appendChild(sd)}}
+c.scrollTop=c.scrollHeight;upd()}
+function upd(){if(!liv)return;var a=document.getElementById("lsw");if(!a)return;var v=Math.round(liv.dv==null?liv.ccv:liv.dv);a.textContent=n(v);var b=document.getElementById("lss");if(b)b.textContent=n(Math.round(SH.subs));var g=document.getElementById("lsg");if(g)g.textContent="+"+n(liv.subs)+" this stream";graph()}
+function graph(){var c=document.getElementById("lgraph");if(!c||!liv)return;var d=liv.vh||[],w=c.clientWidth||120,h=c.clientHeight||64,r=window.devicePixelRatio||1;if(c.width!=Math.round(w*r)){c.width=Math.round(w*r);c.height=Math.round(h*r)}var g=c.getContext&&c.getContext("2d");if(!g)return;g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,w,h);if(d.length<2)return;var mn=Math.min.apply(null,d),mx=Math.max.apply(null,d),pad=Math.max(1,(mx-mn)*.2);mn-=pad;mx+=pad;var col=(getComputedStyle(document.documentElement).getPropertyValue("--red")||"#f00").trim()||"#f00";g.strokeStyle=col;g.lineWidth=2;g.lineJoin="round";g.beginPath();d.forEach(function(v,i){var px=i/(d.length-1)*w,py=h-(v-mn)/(mx-mn)*(h-4)-2;i?g.lineTo(px,py):g.moveTo(px,py)});g.stroke();g.lineTo(w,h);g.lineTo(0,h);g.closePath();g.globalAlpha=.18;g.fillStyle=col;g.fill();g.globalAlpha=1}
+var olt=window.liveTick;if(olt)window.liveTick=function(){var r=olt.apply(this,arguments);try{if(liv){var a=liv.vh||(liv.vh=[]);a.push(liv.ccv);if(a.length>120)a.shift()}}catch(e){}return r};
+var od=window.draw;window.draw=function(){var r=od.apply(this,arguments);try{if(tab=="live"&&liv)panel()}catch(e){}return r};
+setInterval(function(){try{if(tab=="live"&&liv&&X().lsp)upd()}catch(e){}},250);
+document.addEventListener("click",function(e){var el=e.target.closest&&e.target.closest("[data-a]");if(!el)return;var a=el.dataset.a,p=el.dataset.p,x=X();
+if(a=="x_lsp")x.lsp=x.lsp?0:1;else if(a=="x_lspv")x.lsp=+p?1:0;else if(a=="x_lps")x.lps=p=="l"?"l":"r";else return;save();draw()});
+var os=window.setUI;window.setUI=function(){var h=os.apply(this,arguments);try{var q=(ssq||"").trim().toLowerCase(),x=X(),k="live stream side stats panel graph viewers subscribers left right";
+if(!q||q.split(/\s+/).every(function(w){return ("Live stream "+k).toLowerCase().split(/\s+/).some(function(t){return t.indexOf(w)==0})})){var html="<h3>Live stream</h3>"+'<div class="card" style="padding:4px 14px">'+setRow("Side stats panel","Shows a viewer graph and your subscriber count next to the live chat",chips([[0,"Off"],[1,"On"]],x.lsp,"x_lspv"))+setRow("Panel side","",chips([["r","Right"],["l","Left"]],x.lps,"x_lps"))+"</div>";var mk="<h3>Backup and data</h3>";h=h.indexOf(mk)>=0?h.replace(mk,function(){return html+mk}):h+html}}catch(e){}return h};
+}catch(e){try{console.error("addon3",e)}catch(_){}}})();
+</script>
+<script>
 (function(){try{var C=window.Capacitor;if(!C)return;
 function plug(n){try{return (C.Plugins&&C.Plugins[n])||(C.registerPlugin&&C.registerPlugin(n))}catch(e){return null}}
 var SB=plug("StatusBar"),AP=plug("App"),UP=plug("ApkInstaller");
