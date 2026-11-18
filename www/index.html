@@ -59,7 +59,7 @@ const m=x=>"$"+(isFinite(x)?x:0).toLocaleString("en-US",{minimumFractionDigits:2
 const pl=(k,u)=>k+" "+u+(k==1?"":"s")+" ago";
 const ago=h=>h<1?"just now":h<24?pl(Math.floor(h),"hour"):h<720?pl(Math.floor(h/24),"day"):pl(Math.floor(h/720),"month");
 function uiLoad(){const u=S.ui;if(!u||typeof u!="object")return;if(["long","short","live","post"].includes(u.cmode))cmode=u.cmode;if([1,2,3].includes(u.fm))fm=u.fm;if([0,1,2].includes(u.ef))ef=u.ef;if(Number.isInteger(u.tp)&&u.tp>=0&&u.tp<TP.length)tp=u.tp;if([15,30,60].includes(u.sl))sl=u.sl;lp=!!u.lp;if([0,45,90,180,600].includes(u.lsec))lsec=u.lsec;if(["feed","vid","shr","liv","pl","cp","abt"].includes(u.ct))ct=u.ct;if(["all","pop","new","vir"].includes(u.hf))hf=u.hf;if(["new","views","likes"].includes(u.so))so=u.so;if(typeof u.ctitle=="string")ctitle=u.ctitle.slice(0,60);if(typeof u.cdesc=="string")cdesc=u.cdesc.slice(0,500);if(typeof u.cpost=="string")cpost=u.cpost.slice(0,280)}
-let tt=0;const toast=t=>{const e=$("toast");e.textContent=t;e.style.opacity=1;if(!window.bulk)beep(740,.06);clearTimeout(tt);tt=setTimeout(()=>e.style.opacity=0,2500)};
+let tt=0;const toast=t=>{const e=$("toast");e.textContent=t;e.style.opacity=1;if(!window.bulk)beep(740,.06);clearTimeout(tt);tt=setTimeout(()=>e.style.opacity=0,Math.min(7000,2200+String(t).length*45))};
 const gr=s=>`linear-gradient(135deg,hsl(${s*47%360} 70% 45%),hsl(${(s*47+60)%360} 70% 25%))`;
 const eq=()=>S.up.reduce((a,b)=>a+b,0);
 function upload(){if(libFull())return;
@@ -71,7 +71,7 @@ function upload(){if(libFull())return;
  v.d=dsc(cdesc.trim()).slice(0,500);cdesc="";v.title=esc(ctitle.trim()).slice(0,60)||[`I tried ${v.tp} for 24 hours`,`${v.tp} but it goes wrong`,`The ${v.tp} video you needed`,`${v.tp}! (not clickbait)`][Math.floor(R(0,4))];
  S.vids.unshift(v);ctitle="";if(S.vib!==0)try{navigator.vibrate(25)}catch(e){}sfx.up();aiComments(v);if(v.viral)note("Your new video is getting a lot of attention");toast(qu>70?"Great video uploaded!":qu>40?"Video uploaded!":"Uploaded... meh quality");save();tab="home";draw()}
 function tick0(){
- S.t++;const di=Math.floor(S.t/24);if(!S.dd.length||S.dcur!==di){S.dd.push({v:0,h:0,s:0,r:0,l:0});if(S.dd.length>28)S.dd.shift();S.dcur=di}
+ for(const k of["subs","views","hours","cash"])if(!isFinite(S[k])||S[k]<0)S[k]=0;S.t++;const di=Math.floor(S.t/24);if(!S.dd.length||S.dcur!==di){S.dd.push({v:0,h:0,s:0,r:0,l:0});if(S.dd.length>28)S.dd.shift();S.dcur=di}
  let dhL=0,dl=0,dsv=0,dv=0,ds=0,dh=0,dm=0;
  for(const v of S.vids){const ag0=S.t-v.t;if(ag0>1500&&(S.t+v.id)%6)continue;
   const sh=v.f=="Short",age=Math.max(0,ag0),sk=ag0>1500?6:1,T=TOP[v.tp]||[1,1,1,1],X=FMX[v.f]||[1,1,1,1],q3=vsim(v,age,sh,T,X),TF=audF(S.t,sh);
@@ -437,7 +437,7 @@ function applyTh(){try{const t=S.th||"auto";if(t=="auto")document.documentElemen
 const ACH=[["first","First upload","Upload a video",()=>S.vids.length>=1],["v10","Content machine","Upload 10 videos",()=>S.vids.length>=10],["v50","Studio regular","Upload 50 videos",()=>S.vids.length>=50],["sh5","Short stuff","Upload 5 Shorts",()=>SV().length>=5],["s100","Creator Award","Reach 100 subscribers",()=>S.subs>=100],["s500","Partner material","Reach 500 subscribers",()=>S.subs>=500],["s1k","Thousandaire","Reach 1,000 subscribers",()=>S.subs>=1e3],["s10k","Silver Play Button","Reach 10,000 subscribers",()=>S.subs>=1e4],["s100k","Gold Play Button","Reach 100,000 subscribers",()=>S.subs>=1e5],["s1m","Diamond Play Button","Reach 1,000,000 subscribers",()=>S.subs>=1e6],["v1k","Getting noticed","Reach 1,000 total views",()=>S.views>=1e3],["v100k","Going places","Reach 100,000 total views",()=>S.views>=1e5],["hit","Hit video","Get 1,000 views on one video",()=>S.vids.some(v=>v.views>=1e3)],["mon","Partner","Get monetization approved",()=>!!S.mon],["cash","First paycheck","Earn $100",()=>(S.er||0)>=100],["rep","Community","Reply to 10 comments",()=>(S.rp||0)>=10],["gear","Pro setup","Reach gear level 12 in total",()=>eq()>=12],["live","Going live","Finish a live stream",()=>S.vids.some(v=>v.f=="Live")],["pk","Packed chat","Reach 100 live viewers",()=>S.vids.some(v=>(v.pk||0)>=100)],["sup","Supported","Receive $50 in Supers",()=>(S.stot||0)>=50],["top3","Top creator","Rank in the top 3 of the creator rankings",()=>myRank()<=3],["post","Voice of the community","Share a community post",()=>S.posts.length>=1],["d30","One month in","Play for 30 days",()=>S.t>=720]];
 function chk(){for(const a of ACH)if(!S.ach[a[0]]&&a[3]()){S.ach[a[0]]=1;S.ab=Object.keys(S.ach).length;note("Achievement: "+a[1]);toast("Achievement: "+a[1])}}
 function away(k){k=Math.min(k,1800);const b={s:S.subs,v:S.views,c:S.cash};window.bulk=1;const t0=Date.now();for(let i=0;i<k;i++){tick();if(i%20==19&&Date.now()-t0>2500)break}window.bulk=0;draw();showMd();if(k>=60)toast(`While you were away: +${n(S.subs-b.s)} subs, +${n(S.views-b.v)} views${S.mon?", +"+m(S.cash-b.c):""}`)}
-function fix(){S=Object.assign(def(),S||{});if(S.hrsL==null)S.hrsL=isFinite(S.hours)?S.hours*.9:0;if(S.tut2==null)S.tut2=(S.vids&&S.vids.length||S.t>48)?-1:0;if(!isFinite(S.stot))S.stot=0;S.team=Object.assign({ed:0,ta:0,cm:0,ag:0},S.team||{});if(!isFinite(S.mom)||S.mom<=0)S.mom=1;if(!Array.isArray(S.ev))S.ev=[];if(!Array.isArray(S.posts))S.posts=[];if(!Array.isArray(S.rs))S.rs=[];S.posts=S.posts.filter(p=>p&&typeof p.x=="string");if(!Array.isArray(S.riv))S.riv=[];if(S.q&&!Array.isArray(S.q.g))S.q=null;if(!isFinite(S.ll))S.ll=-100;if(!S.ach||typeof S.ach!="object")S.ach={};if(!Array.isArray(S.nt))S.nt=[];if(S.mon&&!S.mig){(S.vids||[]).forEach(v=>v.ads=1);S.memb=1;S.sup=1;S.mig=1}for(const k of["subs","views","hours","cash","t","sf","cid","lf","hrsL"])if(S[k]===Infinity)S[k]=1e15;else if(!isFinite(S[k])||S[k]<0)S[k]=0;
+function fix(){S=Object.assign(def(),S||{});if(!Array.isArray(S.vids))S.vids=[];S.vids=S.vids.filter(v=>v&&typeof v=="object");for(const k of["subs","views","hours","cash","t","sf","lf"]){let v=S[k];if(typeof v!="number")v=Number(v);S[k]=isFinite(v)&&v>=0?Math.min(v,1e15):0}if(S.hrsL==null)S.hrsL=isFinite(S.hours)?S.hours*.9:0;if(S.tut2==null)S.tut2=(S.vids&&S.vids.length||S.t>48)?-1:0;if(!isFinite(S.stot))S.stot=0;S.team=Object.assign({ed:0,ta:0,cm:0,ag:0},S.team||{});if(!isFinite(S.mom)||S.mom<=0)S.mom=1;if(!Array.isArray(S.ev))S.ev=[];if(!Array.isArray(S.posts))S.posts=[];if(!Array.isArray(S.rs))S.rs=[];S.posts=S.posts.filter(p=>p&&typeof p.x=="string");if(!Array.isArray(S.riv))S.riv=[];if(S.q&&!Array.isArray(S.q.g))S.q=null;if(!isFinite(S.ll))S.ll=-100;if(!S.ach||typeof S.ach!="object")S.ach={};if(!Array.isArray(S.nt))S.nt=[];if(S.mon&&!S.mig){(S.vids||[]).forEach(v=>v.ads=1);S.memb=1;S.sup=1;S.mig=1}for(const k of["subs","views","hours","cash","t","sf","cid","lf","hrsL"])if(S[k]===Infinity)S[k]=1e15;else if(!isFinite(S[k])||S[k]<0)S[k]=0;
  S.up=(Array.isArray(S.up)?S.up:[]).concat([0,0,0,0,0,0]).slice(0,6).map(x=>isFinite(x)?x:0);
  for(const k of["vids","cm","dd","hist"])if(!Array.isArray(S[k]))S[k]=[];
  S.vids=S.vids.filter(v=>v&&isFinite(v.q)&&isFinite(v.t)&&isFinite(v.len));{const seen=new Set();let mx=0;S.vids.forEach(v=>{if(Number.isFinite(v.id)&&v.id>mx)mx=v.id});S.vids.forEach(v=>{if(!Number.isFinite(v.id)||seen.has(v.id))v.id=++mx;seen.add(v.id)})}S.vids.forEach(v=>{for(const k of["views","likes","acc","sg","hr","rv"])if(!isFinite(v[k]))v[k]=0});
@@ -772,6 +772,65 @@ if(a=="x_lsp")x.lsp=x.lsp?0:1;else if(a=="x_lspv")x.lsp=+p?1:0;else if(a=="x_lps
 var os=window.setUI;window.setUI=function(){var h=os.apply(this,arguments);try{var q=(ssq||"").trim().toLowerCase(),x=X(),k="live stream side stats panel graph viewers subscribers left right";
 if(!q||q.split(/\s+/).every(function(w){return ("Live stream "+k).toLowerCase().split(/\s+/).some(function(t){return t.indexOf(w)==0})})){var html="<h3>Live stream</h3>"+'<div class="card" style="padding:4px 14px">'+setRow("Side stats panel","Shows a viewer graph and your subscriber count next to the live chat",chips([[0,"Off"],[1,"On"]],x.lsp,"x_lspv"))+setRow("Panel side","",chips([["r","Right"],["l","Left"]],x.lps,"x_lps"))+"</div>";var mk="<h3>Backup and data</h3>";h=h.indexOf(mk)>=0?h.replace(mk,function(){return html+mk}):h+html}}catch(e){}return h};
 }catch(e){try{console.error("addon3",e)}catch(_){}}})();
+</script>
+<script>
+/* Build 19 add-on: quality of life */
+(function(){try{
+function X(){if(!S.x||typeof S.x!="object")S.x={};return S.x}
+var st=document.createElement("style");st.id="xs4";st.textContent='body.kb nav{display:none}#ljump{margin:0 8px 0 0;padding:4px 10px;font-size:12px}';document.head.appendChild(st);
+/* keep the screen awake while live */
+var wl=null;function wake(){try{if(liv&&!wl&&navigator.wakeLock&&navigator.wakeLock.request){navigator.wakeLock.request("screen").then(function(l){wl=l;l.addEventListener("release",function(){wl=null})},function(){})}else if(!liv&&wl){wl.release();wl=null}}catch(e){}}
+setInterval(wake,2000);document.addEventListener("visibilitychange",function(){if(!document.hidden)wake();else try{save()}catch(e){}});window.addEventListener("pagehide",function(){try{save()}catch(e){}});
+/* hide the bottom bar while typing */
+document.addEventListener("focusin",function(e){var t=e.target;if(t&&(t.tagName=="INPUT"||t.tagName=="TEXTAREA")&&t.type!="range")document.body.classList.add("kb")});
+document.addEventListener("focusout",function(){setTimeout(function(){var a=document.activeElement;if(!a||(a.tagName!="INPUT"&&a.tagName!="TEXTAREA"))document.body.classList.remove("kb")},120)});
+/* tap the active tab to scroll to the top */
+document.addEventListener("click",function(e){var el=e.target.closest&&e.target.closest("nav [data-a=tab]");if(!el)return;if(el.dataset.p==tab){var m=document.getElementById("m");setTimeout(function(){try{m.scrollTo({top:0,behavior:"smooth"})}catch(x){m.scrollTop=0}},0)}});
+/* jump to latest chat message */
+document.addEventListener("scroll",function(e){var c=e.target;if(!c||c.id!="lchat")return;var j=document.getElementById("ljump");if(j)j.style.display=(c.scrollHeight-c.scrollTop-c.clientHeight>140)?"inline-block":"none"},true);
+var od=window.draw;window.draw=function(){var r=od.apply(this,arguments);try{if(tab=="live"&&liv){var lcc=document.getElementById("lcc");if(lcc&&!document.getElementById("ljump")){var j=document.createElement("span");j.id="ljump";j.className="chip on";j.setAttribute("data-a","x_jump");j.style.display="none";j.textContent="Latest \u2193";lcc.parentNode.insertBefore(j,lcc)}}}catch(e){}return r};
+/* haptics for big moments */
+function buzz(p){try{if(S.vib!==0&&!window.bulk&&navigator.vibrate)navigator.vibrate(p)}catch(e){}}
+function wrap(n,fn){var o=window[n];if(o)window[n]=function(){try{fn.apply(this,arguments)}catch(e){}return o.apply(this,arguments)}}
+wrap("tip",function(c,a){if(a>=20)buzz(30)});wrap("modal",function(){buzz([40,60,40])});
+/* settings: reset appearance and last saved */
+var os=window.setUI;window.setUI=function(){var h=os.apply(this,arguments);try{var q=(ssq||"").trim().toLowerCase(),k="reset appearance default look layout saved";
+if(!q||q.split(/\s+/).every(function(w){return ("Reset and saving "+k).toLowerCase().split(/\s+/).some(function(t){return t.indexOf(w)==0})})){var d=S.last?new Date(S.last).toLocaleTimeString():"not yet";var html='<h3>Reset and saving</h3><div class="card" style="padding:4px 14px">'+setRow("Last saved",d,"")+'<button class="btn sec" data-a="x_rstui" style="margin:4px 0 8px">Reset look to default</button></div>';var mk="<h3>Backup and data</h3>";h=h.indexOf(mk)>=0?h.replace(mk,function(){return html+mk}):h+html}}catch(e){}return h};
+document.addEventListener("click",function(e){var el=e.target.closest&&e.target.closest("[data-a]");if(!el)return;var a=el.dataset.a;
+if(a=="x_jump"){var c=document.getElementById("lchat");if(c)c.scrollTop=c.scrollHeight;var j=document.getElementById("ljump");if(j)j.style.display="none"}
+else if(a=="x_rstui"){var x=X();S.th="auto";x.ui="yt";x.acc="red";x.fs=100;x.den="n";x.rc=1;x.rm=0;x.nl=1;try{applyTh()}catch(er){}save();draw();toast("Look reset to default")}});
+}catch(e){try{console.error("addon4",e)}catch(_){}}})();
+</script>
+<script>
+/* Build 19 add-on: quality of life (back button, pause, confirm end stream, keep screen on, jump to latest, reset appearance) */
+(function(){try{
+function X(){if(!S.x||typeof S.x!="object")S.x={};var D={wl:1,bk:1};for(var k in D)if(!(k in S.x))S.x[k]=D[k];return S.x}
+var st=document.createElement("style");st.id="xs4";st.textContent='#xpz{display:flex;padding:4px;margin-left:2px}#xpz svg{width:24px;height:24px;fill:currentColor}#xpz.on{color:var(--red)}#ljmp{display:none;margin:0 8px 0 0;padding:4px 10px;font-size:12px}';document.head.appendChild(st);
+var PA="M6 19h4V5H6v14zm8-14v14h4V5h-4z",PL="M8 5v14l11-7z";
+function pzBtn(){var h=document.querySelector("header");if(!h)return;var b=document.getElementById("xpz");if(!b){b=document.createElement("span");b.id="xpz";b.setAttribute("data-a","x_pz");var g=h.querySelector("[data-a=gear]");h.insertBefore(b,g||null)}var on=!!window.pz,k=on?"1":"0";if(b.getAttribute("data-k")!==k){b.setAttribute("data-k",k);b.className=on?"on":"";b.innerHTML='<svg viewBox="0 0 24 24"><path d="'+(on?PL:PA)+'"/></svg>'}}
+function inputs(){document.querySelectorAll("input[type=text],input:not([type]),textarea").forEach(function(e){if(!e.hasAttribute("autocomplete"))e.setAttribute("autocomplete","off");if(!e.hasAttribute("enterkeyhint"))e.setAttribute("enterkeyhint",e.tagName=="TEXTAREA"?"enter":(e.closest&&e.closest(".sb")?"send":"done"))})}
+function jmp(){var l=document.getElementById("lcc");if(!l||document.getElementById("ljmp"))return;var j=document.createElement("span");j.id="ljmp";j.className="chip";j.setAttribute("data-a","x_jump");j.textContent="Latest \u2193";l.parentNode.insertBefore(j,l)}
+/* back button */
+var SAFE=["home","shorts","studio","create","shop","you","live"],lastTab=tab,ignore=0;
+try{history.replaceState({t:tab},"")}catch(e){}
+function nav(){if(tab!==lastTab){lastTab=tab;if(!ignore&&X().bk&&SAFE.indexOf(tab)>=0){try{history.pushState({t:tab},"")}catch(e){}}}ignore=0}
+window.addEventListener("popstate",function(e){if(!X().bk)return;var t=e.state&&e.state.t;if(!t||SAFE.indexOf(t)<0)return;if(typeof mq!="undefined"&&mq.length)return;ignore=1;lastTab=t;tab=(t=="live"&&!liv)?"home":t;draw()});
+var od=window.draw;window.draw=function(){var r=od.apply(this,arguments);try{nav();pzBtn();inputs();if(tab=="live"&&liv)jmp()}catch(e){}return r};
+document.addEventListener("scroll",function(e){var c=e.target;if(!c||c.id!="lchat")return;var j=document.getElementById("ljmp");if(j)j.style.display=c.scrollTop+c.clientHeight>=c.scrollHeight-80?"none":"inline-block"},true);
+/* keep the screen on while live */
+var wl=null;function wake(){try{if(!navigator.wakeLock)return;if(liv&&X().wl&&!wl){wl=true;navigator.wakeLock.request("screen").then(function(l){wl=l;l.addEventListener("release",function(){wl=null})}).catch(function(){wl=null})}else if((!liv||!X().wl)&&wl&&wl!==true){wl.release();wl=null}}catch(e){wl=null}}
+setInterval(wake,3000);document.addEventListener("visibilitychange",wake);
+/* clicks */
+var rstT=0;document.addEventListener("click",function(e){var el=e.target.closest&&e.target.closest("[data-a]");if(!el)return;var a=el.dataset.a,p=el.dataset.p,x=X();
+if(a=="x_pz"||a=="x_pzs"){window.pz=a=="x_pzs"?!!+p:!window.pz;toast(window.pz?"Game paused":"Game resumed")}
+else if(a=="x_wl")x.wl=+p?1:0;else if(a=="x_bk")x.bk=+p?1:0;
+else if(a=="x_jump"){var c=document.getElementById("lchat");if(c)c.scrollTop=c.scrollHeight;el.style.display="none";return}
+else if(a=="x_rst"){var t=Date.now();if(t-rstT>4000){rstT=t;toast("Tap Reset appearance again to confirm");return}rstT=0;["acc","den","fs","rc","rm","ui","nl","vol","sp","tap","evs","sel","cnt","lsp","lps"].forEach(function(k){delete x[k]});S.th="auto";applyTh();toast("Appearance reset")}
+else return;save();draw()});
+var os=window.setUI;window.setUI=function(){var h=os.apply(this,arguments);try{var q=(ssq||"").trim().toLowerCase(),x=X(),k="quality of life pause game keep screen on awake back button reset appearance default";
+if(!q||q.split(/\s+/).every(function(w){return ("Quality of life "+k).toLowerCase().split(/\s+/).some(function(t){return t.indexOf(w)==0})})){var html="<h3>Quality of life</h3>"+'<div class="card" style="padding:4px 14px">'+setRow("Game","Pauses time, views and stream chat",chips([[0,"Running"],[1,"Paused"]],window.pz?1:0,"x_pzs"))+setRow("Keep screen on while live","",chips([[1,"On"],[0,"Off"]],x.wl,"x_wl"))+setRow("Back button","Goes back between tabs instead of closing the app",chips([[1,"On"],[0,"Off"]],x.bk,"x_bk"))+'<button class="btn sec" data-a="x_rst" style="margin:4px 0 8px">Reset appearance</button></div>';var mk="<h3>Backup and data</h3>";h=h.indexOf(mk)>=0?h.replace(mk,function(){return html+mk}):h+html}}catch(e){}return h};
+pzBtn();
+}catch(e){try{console.error("addon4",e)}catch(_){}}})();
 </script>
 <script>
 (function(){try{var C=window.Capacitor;if(!C)return;
