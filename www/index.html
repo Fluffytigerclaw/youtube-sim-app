@@ -620,6 +620,54 @@ let lt0=Date.now();
 setInterval(()=>{if(liv&&!window.pz)liveFast()},120);setInterval(rtFrame,200);
 setInterval(()=>{const now=Date.now(),k=Math.floor((now-lt0)/1000);if(k<1)return;lt0+=k*1000;if(window.pz)return;if(liv){for(let i=0;i<Math.min(k,400)&&liv;i++)liveTick()}if(k>5)away(k);else for(let i=0;i<k*(S.gs||1)*(window.sp||1);i++)tick()},250);
 </script><script>
+/* Build 13 add-on: look and feel, creator customization, drafts, milestones */
+(function(){try{
+var XD={acc:"red",den:"n",fs:100,rc:1,rm:0,ms:1,dr:[],vt:"",vcm:1,vcap:0,vch:0,ves:0,pre:0,sht:"",scap:0,lan:0,pty:"text",pa:"",pb:"",mm:null,mv:null};
+var ACC={red:"#f00",blue:"#065fd4",green:"#1db954",purple:"#8e44ff",orange:"#ff8c00",pink:"#ff2d87"};
+var ACN={red:"Red",blue:"Blue",green:"Green",purple:"Purple",orange:"Orange",pink:"Pink"};
+function X(){if(!S.x||typeof S.x!="object")S.x={};for(var k in XD)if(!(k in S.x))S.x[k]=Array.isArray(XD[k])?[]:XD[k];return S.x}
+var lastCss="";
+function css(){var x=X(),t=":root[data-theme=amoled]{--bg:#000;--fg:#fff;--mut:#a0a0a0;--card:#161616}:root{--red:"+(ACC[x.acc]||"#f00")+"}body{font-size:"+(14*x.fs/100)+"px}.dots i.on,.bar div{background:var(--red)}.hl{outline-color:var(--red)}.chip.on{border-color:var(--red)}"+(x.den=="c"?".vi{padding:6px 12px}.card{padding:10px;margin:6px 0}.rw{padding:5px 0}h3{margin:10px 0 3px}.v{margin-bottom:10px}":"")+(x.rc?"":".card,.chip,.btn,.chips span,.th{border-radius:4px}")+(x.rm?"*{animation:none!important;transition:none!important}":"");
+if(t===lastCss)return;lastCss=t;var e=document.getElementById("xs");if(!e){e=document.createElement("style");e.id="xs";document.head.appendChild(e)}e.textContent=t}
+function tags(s){return String(s||"").split(/[,\s]+/).map(function(a){return a.replace(/[^\p{L}\p{N}_-]/gu,"")}).filter(Boolean).slice(0,5)}
+function tg(k,l){return '<span class="chip '+(X()[k]?"on":"")+'" data-a="x_tog" data-p="'+k+'">'+l+'</span>'}
+function drafts(){var x=X();return "<h3>Drafts</h3>"+(x.dr.length?x.dr.map(function(d,i){return '<span class="chip" data-a="x_dl" data-p="'+i+'">'+esc(d.l)+'</span>'}).join("")+'<br>':"")+'<button class="btn sec" data-a="x_ds" style="margin:6px 0 0">Save as draft</button>'+(x.dr.length?'<button class="btn sec" data-a="x_dc" style="margin:6px 0 0">Delete all drafts</button>':"")}
+function extras(m){var x=X(),h="";
+if(m=="long")h='<h3>Details</h3><input id="x_vt" class="si" maxlength="80" placeholder="Tags, up to 5 (more tags help it get found)" value="'+esc(x.vt)+'">'+setRow("Comments","Turn off to keep this video comment free",chips([[1,"On"],[0,"Off"]],x.vcm,"x_vcm"))+setRow("Extras","Each one makes the video a little better",tg("vcap","Captions")+tg("vch","Chapters")+tg("ves","End screen")+tg("pre","Premiere (bonus subs)"));
+else if(m=="short")h='<h3>Details</h3><input id="x_sht" class="si" maxlength="80" placeholder="Hashtags, up to 5" value="'+esc(x.sht)+'">'+setRow("Extras","",tg("scap","Auto captions"));
+else if(m=="live")h='<h3>Details</h3>'+setRow("Promotion","",tg("lan","Announce on Community tab"));
+else if(m=="post")h='<h3>Post type</h3>'+chips([["text","Update"],["poll","Poll"],["q","Question"],["bts","Behind the scenes"]],x.pty,"x_pty")+(x.pty=="poll"?'<input id="x_pa" class="si" maxlength="40" placeholder="Option A" value="'+esc(x.pa)+'" style="margin-bottom:6px"><input id="x_pb" class="si" maxlength="40" placeholder="Option B" value="'+esc(x.pb)+'">':"");
+return h+drafts()}
+var oc=window.createUI;if(oc)window.createUI=function(){var h=oc.apply(this,arguments);try{var M=[['<button class="btn red" data-a="up">Upload video</button>',"long"],['<button class="btn red" data-a="up">Post Short</button>',"short"],['<button class="btn red" data-a="golive">Go live</button>',"live"],['<button class="btn red" data-a="up">Share post</button>',"post"]];for(var i=0;i<M.length;i++)if(h.indexOf(M[i][0])>=0&&cmode==M[i][1]){var ex=extras(M[i][1]),mk=M[i][0];h=h.replace(mk,function(){return ex+mk});break}}catch(e){}return h};
+var os=window.setUI;if(os)window.setUI=function(){var h=os.apply(this,arguments);try{var q=(ssq||"").trim().toLowerCase(),x=X();
+var secs=[["Look and feel","theme dark light amoled black accent color text size font density compact corners motion animation",setRow("Theme","",chips([["auto","Auto"],["light","Light"],["dark","Dark"],["amoled","AMOLED"]],S.th||"auto","x_th"))+setRow("Accent color","",chips(Object.keys(ACC).map(function(k){return[k,ACN[k]]}),x.acc,"x_acc"))+setRow("Text size","",chips([[90,"Small"],[100,"Normal"],[115,"Large"],[130,"Huge"]],x.fs,"x_fs"))+setRow("Density","",chips([["n","Comfortable"],["c","Compact"]],x.den,"x_den"))+setRow("Corners","",chips([[1,"Rounded"],[0,"Sharp"]],x.rc,"x_rc"))+setRow("Reduce motion","Turns off animations",chips([[0,"Off"],[1,"On"]],x.rm,"x_rm"))],
+["Creator alerts","milestone alerts notifications subscribers views",setRow("Milestone alerts","A notification when you pass big subscriber and view counts",chips([[1,"On"],[0,"Off"]],x.ms,"x_ms"))]];
+var mine=secs.filter(function(s){return !q||q.split(/\s+/).every(function(w){return (s[0]+" "+s[1]).toLowerCase().split(/\s+/).some(function(t){return t.indexOf(w)==0})})}).map(function(s){return "<h3>"+s[0]+'</h3><div class="card" style="padding:4px 14px">'+s[2]+"</div>"}).join("");
+var mk="<h3>Backup and data</h3>";h=h.indexOf(mk)>=0?h.replace(mk,function(){return mine+mk}):h+mine}catch(e){}return h};
+var od=window.draw;if(od)window.draw=function(){try{css()}catch(e){}return od.apply(this,arguments)};
+function mkDrafts(){var x=X(),l=(cmode=="post"?"Post":cmode=="short"?"Short":cmode=="live"?"Live":"Video")+": "+((cmode=="post"?cpost:ctitle)||"untitled").trim().slice(0,14);x.dr.unshift({l:l,m:cmode,t:ctitle,d:cdesc,p:cpost,vt:x.vt,sht:x.sht,pa:x.pa,pb:x.pb});x.dr.length=Math.min(x.dr.length,6)}
+function bump(v,short){var x=X(),b=0,t=tags(short?x.sht:x.vt);if(t.length>=3)b+=3;else if(t.length)b+=1;if(t.length){v.tags=t;v.d=((v.d?v.d+"\n\n":"")+t.map(function(a){return"#"+a}).join(" ")).slice(0,600)}if(x.vcap||(short&&x.scap))b+=2;if(!short){if(x.vch)b+=2;if(x.ves)b+=1.5;if(x.pre){b+=3;v.pre=1;S.sf=(S.sf||0)+Math.min(8,1+S.subs*.003);note("Your premiere drew a crowd")}if(!x.vcm)v.nocm=1}v.q=Math.min(100,v.q+b);if(isFinite(v.ctr))v.ctr=+(v.ctr+b/20).toFixed(1);if(short)x.sht="";else{x.vt="";x.pre=0}}
+["upload","postShort"].forEach(function(fn){var o=window[fn];if(!o)return;window[fn]=function(){var v0=S.vids[0],r=o.apply(this,arguments);try{if(S.vids[0]&&S.vids[0]!==v0){bump(S.vids[0],S.vids[0].f=="Short");save()}}catch(e){}return r}});
+var op=window.doPost;if(op)window.doPost=function(){var x=X(),orig=cpost,b=(cpost||"").trim(),p0=S.posts[0];if(b&&x.pty!="text"){var t=({poll:"📊 Poll: ",q:"❓ Question: ",bts:"🎬 Behind the scenes: "}[x.pty]||"")+b;if(x.pty=="poll"){var a=(x.pa||"").trim(),c=(x.pb||"").trim();if(!a||!c)return toast("Add two poll options");t+="  A) "+a+"  B) "+c}if(t.length>280)return toast("Too long with the extras. Shorten it.");cpost=t}var r=op.apply(this,arguments);if(S.posts[0]===p0)cpost=orig;else{x.pa="";x.pb=""}return r};
+var ol=window.startLive;if(ol)window.startLive=function(){var was=liv,tt=(ctitle||"").trim(),r=ol.apply(this,arguments);try{if(!was&&liv&&X().lan){S.posts.unshift({t:S.t,x:"🔴 Live now: "+(tt||"come hang out!").slice(0,200),l:0,la:0});S.posts.length=Math.min(S.posts.length,20);S.sf=(S.sf||0)+Math.min(6,.5+S.subs*.002)}}catch(e){}return r};
+document.addEventListener("input",function(e){var t=e.target;if(t&&t.id&&t.id.indexOf("x_")==0&&["x_vt","x_sht","x_pa","x_pb"].indexOf(t.id)>=0)X()[t.id.slice(2)]=String(t.value).slice(0,120)});
+document.addEventListener("click",function(e){var el=e.target.closest&&e.target.closest("[data-a]");if(!el)return;var a=el.dataset.a,p=el.dataset.p;if(!a||a.indexOf("x_")!=0)return;var x=X();
+switch(a){case"x_th":if(["auto","light","dark","amoled"].indexOf(p)>=0){S.th=p;applyTh()}break;case"x_acc":if(ACC[p])x.acc=p;break;case"x_fs":x.fs=[90,100,115,130].indexOf(+p)>=0?+p:100;break;case"x_den":x.den=p=="c"?"c":"n";break;case"x_rc":x.rc=+p?1:0;break;case"x_rm":x.rm=+p?1:0;break;case"x_ms":x.ms=+p?1:0;break;case"x_vcm":x.vcm=+p?1:0;break;
+case"x_tog":if(["vcap","vch","ves","pre","scap","lan"].indexOf(p)>=0)x[p]=x[p]?0:1;break;case"x_pty":if(["text","poll","q","bts"].indexOf(p)>=0)x.pty=p;break;
+case"x_ds":mkDrafts();toast("Draft saved");break;case"x_dc":x.dr=[];toast("Drafts deleted");break;
+case"x_dl":var d=x.dr[+p];if(d){cmode=d.m;ctitle=d.t||"";cdesc=d.d||"";cpost=d.p||"";x.vt=d.vt||"";x.sht=d.sht||"";x.pa=d.pa||"";x.pb=d.pb||"";toast("Draft loaded")}break;default:return}
+save();css();draw()});
+var SM=[50,100,250,500,1e3,2500,5e3,1e4,25e3,5e4,1e5,25e4,5e5,1e6],VM=[1e3,1e4,1e5,1e6,1e7,1e8];
+function top(L,v){var k=-1;for(var i=0;i<L.length;i++)if(v>=L[i])k=i;return k}
+setInterval(function(){try{if(!S||!S.vids)return;var x=X();
+var ids={};S.vids.forEach(function(v){if(v.nocm)ids[v.id]=1});if(S.cm.length&&Object.keys(ids).length&&S.cm.some(function(c){return ids[c.v]}))S.cm=S.cm.filter(function(c){return!ids[c.v]});
+var a=top(SM,S.subs),b=top(VM,S.views);if(x.mm==null||x.mv==null){x.mm=a;x.mv=b;return}
+if(a>x.mm){x.mm=a;if(x.ms){note("Milestone: "+n(SM[a])+" subscribers!");toast("Milestone: "+n(SM[a])+" subscribers!")}}
+if(b>x.mv){x.mv=b;if(x.ms){note("Milestone: "+n(VM[b])+" total views!");toast("Milestone: "+n(VM[b])+" total views!")}}}catch(e){}},2000);
+css();applyTh();draw();
+}catch(e){try{console.error("addon",e)}catch(_){}}})();
+</script>
+<script>
 (function(){try{var C=window.Capacitor;if(!C)return;
 function plug(n){try{return (C.Plugins&&C.Plugins[n])||(C.registerPlugin&&C.registerPlugin(n))}catch(e){return null}}
 var SB=plug("StatusBar"),AP=plug("App"),UP=plug("ApkInstaller");
