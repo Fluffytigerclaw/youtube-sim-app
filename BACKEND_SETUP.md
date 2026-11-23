@@ -44,3 +44,5 @@ create policy "delete own save" on public.saves for delete using (auth.uid() = u
 - Scores are reported by the app, and the game has a cheat panel, so the leaderboard is for fun, not a trusted ranking.
 - Leaderboard names are public. Players choose whether to appear (Account > "Show me on the leaderboard").
 - To remove a player completely, delete them under Authentication > Users in the dashboard. Their rows are removed automatically.
+
+- Friends use the same `profiles` table (no extra SQL). A friend code is the player user id; the friends list is stored in the game save.

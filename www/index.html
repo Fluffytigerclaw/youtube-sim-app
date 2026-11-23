@@ -75,7 +75,7 @@ function tick0(){
  for(const k of["subs","views","hours","cash"])if(!isFinite(S[k])||S[k]<0)S[k]=0;const hf=window.HF||1;S.fh=(S.fh||0)+hf;const adv=S.fh>=.999999;if(adv){S.fh=Math.max(0,S.fh-1);S.t++}const di=Math.floor(S.t/24);if(!S.dd.length||S.dcur!==di){S.dd.push({v:0,h:0,s:0,r:0,l:0});if(S.dd.length>28)S.dd.shift();S.dcur=di}
  let dhL=0,dl=0,dsv=0,dv=0,ds=0,dh=0,dm=0;
  for(const v of S.vids){const ag0=S.t-v.t;if(ag0>1500&&(hf<1?Math.random()>1/6:(S.t+v.id)%6))continue;
-  const sh=v.f=="Short",age=Math.max(0,ag0+(S.fh||0)-(v.fo||0)),sk=ag0>1500?6:1,T=TOP[v.tp]||[1,1,1,1],X=FMX[v.f]||[1,1,1,1],q3=vsim(v,age,sh,T,X),TF=audF(S.t,sh)*(window.nvm?window.nvm():1);
+  const sh=v.f=="Short",age=Math.max(0,ag0+(S.fh||0)-(v.fo||0)),sk=ag0>1500?6:1,T=TOP[v.tp]||[1,1,1,1],X=FMX[v.f]||[1,1,1,1],q3=vsim(v,age,sh,T,X),TF=audF(S.t,sh)*(window.nvm?window.nvm():1)*(window.srm?window.srm(v):1);
   const a1=q3[0]*RN()*TF*sk*hf,a2=q3[1]*RN()*TF*sk*hf,a3=q3[2]*RN()*TF*sk*hf,tot=a1+a2+a3;
   v.acc=(v.acc||0)+tot;const vw=Math.floor(v.acc);v.acc-=vw;v.views+=vw;v.likes+=vw*(S.vrl?.04:.018+v.q/100*.04)*(S.lkm==null?1:S.lkm);dv+=vw;if(sh)dsv+=vw;if(Math.random()<vw*.004*(S.cmm==null?1:S.cmm))addC(v);
   v.imp=(v.imp||0)+q3[3]*sk*hf;if(tot>0){const f=vw/tot;v.tsub=(v.tsub||0)+a1*f;v.tbr=(v.tbr||0)+a2*f;v.tsr=(v.tsr||0)+a3*f}
@@ -92,7 +92,7 @@ S.sf=(S.sf||0)+ds;const ns=Math.floor(S.sf);S.sf-=ns;S.subs+=ns;if(ns>0)subEv(ns
  {const fa=window.__fa||(window.__fa={n:0,m:0,v:0});fa.n+=ns-nl;fa.m+=dm;fa.v+=dv;if(adv){S.s24=(S.s24||[]).concat(fa.n).slice(-24);S.r24=(S.r24||[]).concat(fa.m).slice(-24);fa.n=0;fa.m=0}}if(ns>0&&S.vids[0])addC(S.vids[0],"Subscribed");S.views+=dv;S.hours+=dh;S.cash+=dm;
  if(!S.mon&&!S.app&&!S.elg&&S.subs>=500&&(S.hrsL||0)>=3000&&recentUps()>=3){S.elg=1;toast("You can now apply for monetization. Open Studio, then Earn");note("You can now apply for monetization in Studio, Earn")}if(S.app&&!S.mon&&S.t+1-S.app>=24){S.mon=1;toast("Monetization approved! Turn on ads for your videos in Earn");note("Monetization approved. Turn on ads in Earn");modal("Monetization approved","You can now earn money. Turn on ads in Studio, Earn.","#43a047")}
  for(let i=S.ms;i<MS.length;i++)if(S.subs>=MS[i][0]&&!(i==1&&!S.mon&&0)){if(i==1)continue;S.ms=Math.max(S.ms,i+1);toast(MS[i][1]);note("Milestone: "+MS[i][1]);modal(MS[i][1],"You reached "+n(MS[i][0])+" subscribers!",(AWD.find(a=>a[0]==MS[i][0])||[0,0,"#e62117"])[2])}
- if(adv&&S.mon&&S.memb&&S.t%24==0){const mr=Math.floor(S.subs*.004)*.17;S.cash+=mr;dm+=mr}const bk=S.dd[S.dd.length-1];bk.v+=dv;bk.h+=dh;bk.s+=ns;bk.l=(bk.l||0)+nl;bk.r+=dm;S.er=(S.er||0)+dm;if(ns>0&&Math.floor(S.subs/50)>Math.floor((S.subs-ns)/50))note("You reached "+n(Math.floor(S.subs/50)*50)+" subscribers");
+ if(adv&&S.mon&&S.memb&&S.t%24==0){const mr=Math.floor(S.subs*.004)*.17+(window.mtr?window.mtr():0);S.cash+=mr;dm+=mr}const bk=S.dd[S.dd.length-1];bk.v+=dv;bk.h+=dh;bk.s+=ns;bk.l=(bk.l||0)+nl;bk.r+=dm;S.er=(S.er||0)+dm;if(ns>0&&Math.floor(S.subs/50)>Math.floor((S.subs-ns)/50))note("You reached "+n(Math.floor(S.subs/50)*50)+" subscribers");
  if((tab=="vstat"||tab=="studio")&&(S.t%4==0||hf<1)&&!window.bulk&&!typing()&&Date.now()-lsc>2500)draw();if(adv){if(S.t%5==0){chk();goalsTick()}evTick();teamTick();S.hist.push(window.__fa.v);window.__fa.v=0;if(S.hist.length>60)S.hist.shift()}
  if((adv&&S.t%10==0)||Date.now()-(window.__sv||0)>15000){window.__sv=Date.now();save()}if(!window.bulk)live()}
 const typing=()=>{const a=document.activeElement;return!!a&&(a.tagName=="INPUT"||a.tagName=="TEXTAREA")};
@@ -903,7 +903,7 @@ try{[["h_g10","Goal getter","Complete 10 goals",function(){return C().gt>=10}],[
 /* ---- UI ---- */
 var st=document.createElement("style");st.id="xs5";st.textContent='#xhub{position:fixed;inset:0;z-index:15;background:var(--bg);color:var(--fg);display:none;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}#xhub.on{display:flex}#xhub .hh{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 4px;font-size:20px;font-weight:700}#xhub .hx{font-size:14px;font-weight:600;color:var(--mut);padding:6px 10px}#xhub .tabs{margin:0;padding:0 14px}#hbody{flex:1;overflow:auto;padding:8px 12px calc(30px + env(safe-area-inset-bottom,0px))}#hbody .card{margin:0 0 10px}#hbody h4{margin:0 0 6px}#hbody small{color:var(--mut)}#hbody .ok{opacity:.55}#hbody canvas{width:100%;height:90px;display:block}#hd{white-space:nowrap;flex:none;padding-left:6px}header>span[data-a=logo]{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#xhb{position:relative;display:flex;padding:4px;margin-left:2px}#xhb svg{width:24px;height:24px;fill:currentColor}#xhb i{position:absolute;top:0;right:0;min-width:14px;height:14px;border-radius:7px;background:var(--red);color:#fff;font:700 10px/14px sans-serif;text-align:center;font-style:normal}main.tabin>*{animation:xin .28s ease both}@keyframes xin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}.btn,.chip{transition:transform .08s,background .15s}.btn:active,.chip:active{transform:scale(.97)}';document.head.appendChild(st);
 var hub=document.createElement("div");hub.id="xhub";document.body.appendChild(hub);var hubP=0,hubIg=0;function closeHub(){hub.classList.remove("on");if(hubP){hubP=0;hubIg=1;try{history.back()}catch(e){}}}window.addEventListener("popstate",function(){if(hubIg){hubIg=0;return}if(hub.classList.contains("on")){hub.classList.remove("on");hubP=0}});
-var EXT=window.xhub={tabs:[],views:{},noRefresh:{ideas:1},render:function(){render()},C:C};var TB=[["goals","Goals"],["events","Events"],["spons","Sponsors"],["money","Money"],["rivals","Rivals"],["collab","Collabs"],["ideas","Ideas"]];
+var EXT=window.xhub={tabs:[],views:{},noRefresh:{ideas:1},render:function(){render()},C:C};EXT.EVD=EVD;var TB=[["goals","Goals"],["events","Events"],["spons","Sponsors"],["money","Money"],["rivals","Rivals"],["collab","Collabs"],["ideas","Ideas"]];
 function bar(p){return'<div class="bar"><div style="width:'+cl(0,100,p)+'%"></div></div>'}
 function btn(l,a,p,sec){return'<button class="btn'+(sec?" sec":"")+'" data-a="'+a+'" data-p="'+p+'" style="margin:6px 0 0">'+l+'</button>'}
 function goalRow(g,wk){var t=gt(g.k),cur=cl(0,g.tg,t.cur(g.s)),tx=wk?g.tx:t.tx(g.tg);return'<div class="card'+(g.d?" ok":"")+'"><div class="rw" style="border:0;padding:0"><b>'+(g.d?"Done: ":"")+tx+'</b><span>'+mon(g.rw)+'</span></div>'+(g.d?"":bar(cur/g.tg*100)+'<small>'+n(Math.floor(cur))+" / "+n(g.tg)+'</small>')+'</div>'}
@@ -950,6 +950,7 @@ var money=function(v){return typeof m0=="function"?m0(v):"$"+Math.round(v)};
 /* ---------- energy ---------- */
 function en(){var d=E(),t=Date.now();d.en=cl(0,100,d.en+Math.max(0,(t-d.enT)/60000)*6);d.enT=t;return d.en}
 window.xen=function(){var e=Math.round(en());return'<div class="card"><h4>Energy</h4><div class="bar"><div style="width:'+e+'%"></div></div><small>'+e+' / 100. Uploads, Shorts and streams cost energy. Under 30 your quality drops. You get back about 6 per minute.</small></div>'};
+window.xspend=function(c){var d=E(),e=en();if(e<c)return false;d.en=e-c;return true};
 function spend(v,cost,vid){var d=E(),e=en();if(vid&&e<30){vid.q=cl(0,100,vid.q-(30-e)/6);if(e<10)toast("You are exhausted. Quality took a hit.")}d.en=Math.max(0,e-cost)}
 var ou=window.upload;if(ou)window.upload=function(){var v0=S.vids[0],r=ou.apply(this,arguments);try{var v=S.vids[0];if(v&&v!==v0&&v.f!="Short"&&v.f!="Live")spend(0,20,v)}catch(e){}return r};
 var os2=window.postShort;if(os2)window.postShort=function(){var v0=S.vids[0],r=os2.apply(this,arguments);try{var v=S.vids[0];if(v&&v!==v0&&v.f=="Short")spend(0,8,v)}catch(e){}return r};
@@ -958,7 +959,7 @@ var oe=window.endLive;if(oe)window.endLive=function(){try{if(liv){var h=E().hl;h
 var ot=window.tip;if(ot)window.tip=function(c,a){try{var h=E().hl;h.sup=Math.max(h.sup,a)}catch(e){}return ot.apply(this,arguments)};
 /* ---------- niches ---------- */
 var NI={gaming:{n:"Gaming",v:1.1,r:.85,d:"Big audiences, lower ad rates"},tech:{n:"Tech",v:.92,r:1.3,d:"Smaller audiences, high ad rates"},vlogs:{n:"Vlogs",v:1,r:1,d:"Balanced"},cooking:{n:"Cooking",v:.97,r:1.1,d:"Steady and a bit above average pay"},edu:{n:"Education",v:.85,r:1.4,d:"Smallest audiences, best ad rates"},comedy:{n:"Comedy",v:1.08,r:.9,d:"Shareable, but advertisers are picky"}};
-window.nvm=function(){var k=E().ni.k;return k&&NI[k]?NI[k].v:1};window.nrm=function(){var k=E().ni.k;return k&&NI[k]?NI[k].r:1};
+var lgm=function(){return 1+.1*(X().lg||0)};window.nvm=function(){var k=E().ni.k;return(k&&NI[k]?NI[k].v:1)*lgm()};window.nrm=function(){var k=E().ni.k;return(k&&NI[k]?NI[k].r:1)*lgm()};
 /* ---------- investments ---------- */
 var AS=[["idx","Index fund",.008,.0003],["tech","Tech stock",.03,.0005],["coin","Crypto",.08,.0004]];
 function gauss(){var a=0;for(var i=0;i<4;i++)a+=Math.random();return(a-2)*1.732}
@@ -985,6 +986,7 @@ function publish(quiet){return fresh().then(function(){return api("/rest/v1/prof
 function board(){if(!okSrv())return;A.busy=1;api("/rest/v1/profiles?select=name,subs,views,day&order="+A.sort+".desc&limit=50",{auth:false}).then(function(j){A.lb=j||[];A.busy=0;if(H.C().ht=="global")H.render()}).catch(function(e){A.busy=0;toast(e.message)})}
 setInterval(function(){try{if(A.ses&&X().pub&&okSrv())publish(true)}catch(e){}},300000);
 function sc(){return JSON.stringify(S)}
+window.xapi={A:A,api:api,fresh:fresh,ok:okSrv,name:name};
 /* ---------- hub views ---------- */
 var bar=function(p){return'<div class="bar"><div style="width:'+cl(0,100,p)+'%"></div></div>'};
 var btn=function(l,a,p,s){return'<button class="btn'+(s?" sec":"")+'" data-a="'+a+'" data-p="'+p+'" style="margin:6px 0 0">'+l+'</button>'};
@@ -1023,6 +1025,94 @@ if(go){save();H.render();draw()}});
 var os=window.setUI;window.setUI=function(){var h=os.apply(this,arguments);try{var q=(ssq||"").trim().toLowerCase(),x=X(),k="account login leaderboard global cloud save theme time of day automatic night";
 if(!q||q.split(/\s+/).every(function(w){return("Account "+k).toLowerCase().split(/\s+/).some(function(t){return t.indexOf(w)==0})})){var html="<h3>Account</h3>"+'<div class="card" style="padding:4px 14px">'+setRow("Global leaderboard","Sign in, compete worldwide and keep a cloud save",'<button class="btn sec" data-a="g_acct" data-p="1" style="margin:0;width:auto;padding:8px 14px">Open</button>')+setRow("Theme by time of day","Dark at night, light by day",chips([[0,"Off"],[1,"On"]],x.tod?1:0,"g_tod"))+"</div>";var mk="<h3>Backup and data</h3>";h=h.indexOf(mk)>=0?h.replace(mk,function(){return html+mk}):h+html}}catch(e){}return h};
 }catch(e){try{console.error("addon6",e)}catch(_){}}})();
+</script>
+<script>
+/* Build 27 add-on: series, fans (mods, VIPs, chat commands, membership tiers), live events, side channel, legacy, friends */
+(function(){try{
+var H=window.xhub,API=window.xapi;if(!H)return;var X=function(){if(!S.x||typeof S.x!="object")S.x={};return S.x},C=H.C;
+var day=function(){return Math.floor(S.t/24)},cl=function(a,b,v){return Math.max(a,Math.min(b,v))},pick=function(a){return a[Math.floor(Math.random()*a.length)]};
+var money=function(v){return typeof m0=="function"?m0(v):"$"+Math.round(v)},esc=function(t){return String(t==null?"":t).replace(/[&<>"]/g,"")};
+var D7={sr:{list:[],act:null,nid:1},fans:{mods:0,vips:[],cmd:{hype:0,sub:0,clip:0}},tier:{b:{p:0},s:{p:0},g:{p:0}},le:null,leCd:0,sc:0,ch:0,rt:0,clips:0,ch2:{on:0,name:"Side Quest",subs:0,views:0,rev:0,last:0,post:0},ld:-1};
+var E7=function(){var c=C();if(!c.x7)c.x7={};var d=c.x7;for(var k in D7)if(!(k in d))d[k]=JSON.parse(JSON.stringify(D7[k]));return d};
+var bar=function(p){return'<div class="bar"><div style="width:'+cl(0,100,p)+'%"></div></div>'};
+var btn=function(l,a,p,s){return'<button class="btn'+(s?" sec":"")+'" data-a="'+a+'" data-p="'+p+'" style="margin:6px 0 0">'+l+'</button>'};
+var card=function(t){return'<div class="card">'+t+'</div>'};
+/* ---------- series ---------- */
+function addEp(sid,v){var s=E7().sr.list.filter(function(x){return x.id==sid})[0];if(!s||v.sr)return;v.sr=sid;s.n++}
+window.srm=function(v){if(!v.sr)return 1;var s=E7().sr.list.filter(function(x){return x.id==v.sr})[0];if(!s||s.n<2)return 1;return 1+Math.min(.3,(s.n-1)*.05)+(s.n>=5?.05:0)};
+var ou=window.upload;if(ou)window.upload=function(){var v0=S.vids[0],r=ou.apply(this,arguments);try{var v=S.vids[0];if(v&&v!==v0&&v.f!="Short"&&v.f!="Live"){var a=E7().sr.act;if(a)addEp(a,v)}}catch(e){}return r};
+function vSeries(){var d=E7().sr,h=card("<small>A series groups videos into one playlist. Fans binge series, so every video in it gets a views boost that grows with each episode (up to +35%). New uploads join your active series automatically.</small><input id=\"g7_sn\" class=\"si\" maxlength=\"30\" placeholder=\"Series name\" style=\"margin-top:8px\">"+btn("Create series","g7_sc","1"));
+if(!d.list.length)return h+card("<small>No series yet.</small>");d.list.forEach(function(s){var b=Math.round((window.srm({sr:s.id})-1)*100);h+='<div class="card"><div class="rw" style="border:0;padding:0"><b>'+esc(s.name)+(d.act==s.id?" (active)":"")+'</b><span>'+s.n+' episode'+(s.n==1?"":"s")+'</span></div><small>'+(s.n>=2?"Boost +"+b+"% views":"Add 2+ videos for a boost")+'</small><div class="g">'+btn(d.act==s.id?"Stop auto-add":"Make active","g7_sa",s.id,1)+btn("Add latest 3","g7_sf",s.id,1)+btn("Delete","g7_sd",s.id,1)+'</div></div>'});return h}
+/* ---------- fans ---------- */
+var CM=[["hype","!hype","Chat hype boosts your stream",100],["sub","!sub","Chat nudges viewers to subscribe",500],["clip","!clip","Fans clip your best moments",2000]];
+var TI=[{k:"b",n:"Bronze",price:2,conv:.004,base:100},{k:"s",n:"Silver",price:5,conv:.0015,base:300},{k:"g",n:"Gold",price:10,conv:.0006,base:800}];
+window.mtr=function(){if(!S.mon||!S.memb)return 0;var T=E7().tier,r=0;TI.forEach(function(t){r+=S.subs*t.conv*(1+.35*T[t.k].p)*t.price*.7/30});return r};
+function slots(){return cl(0,6,Math.floor(Math.log10(S.subs+1))-1)}
+function vFans(){var d=E7(),f=d.fans,sl=slots(),h='<div class="card"><h4>Moderators ('+f.mods+" / "+sl+')</h4><small>Mods keep chat clean. Each one cuts the damage from angry-comment events by 25%, up to 75%. You get a slot for every 10x growth in subscribers.</small><div class="g">'+(f.mods<sl?btn("Promote a regular","g7_md","+"):"")+(f.mods?btn("Remove a mod","g7_md","-",1):"")+'</div></div>';
+h+='<div class="card"><h4>VIP fans ('+f.vips.length+" / 5)</h4><small>VIPs show up in your chat with a badge and tip you now and then.</small>"+(f.vips.length?f.vips.map(function(v){return'<div class="rw"><span>'+esc(v)+'</span></div>'}).join(""):"")+(S.subs>=500?'<div class="g">'+(f.vips.length<5?btn("Invite a VIP","g7_vp","+"):"")+(f.vips.length?btn("Remove one","g7_vp","-",1):"")+"</div>":"<br><small>Unlocks at 500 subscribers.</small>")+'</div>';
+h+='<div class="card"><h4>Chat commands</h4><small>Viewers use these during streams ('+d.clips+" clips so far).</small>"+CM.map(function(c){var on=f.cmd[c[0]];return'<div class="rw"><span><b>'+c[1]+'</b> '+c[2]+'</span>'+(S.subs>=c[3]?'<span class="chip '+(on?"on":"")+'" data-a="g7_cm" data-p="'+c[0]+'">'+(on?"On":"Off")+'</span>':'<small>'+n(c[3])+" subs</small>")+'</div>'}).join("")+'</div>';
+h+='<div class="card"><h4>Membership tiers</h4>'+(S.mon?"":"<small>Needs monetization.</small>")+'<div class="rw"><span>Memberships</span><span class="chip '+(S.memb?"on":"")+'" data-a="g7_mm" data-p="1">'+(S.memb?"On":"Off")+'</span></div>'+TI.map(function(t){var p=d.tier[t.k].p,mem=Math.floor(S.subs*t.conv*(1+.35*p)),cost=t.base*Math.pow(p+1,2);return'<div class="rw" style="display:block"><b>'+t.n+" ("+money(t.price)+"/mo)</b><br><small>"+n(mem)+" members · "+p+" / 3 perks</small>"+(p<3?btn("Add a perk ("+money(cost)+")","g7_tp",t.k,1):"")+'</div>'}).join("")+'<small>Perks make more fans join. Payouts come in daily after YouTube takes 30%.</small></div>';return h}
+var onc=window.newChatter;if(onc)window.newChatter=function(L){var c=onc.apply(this,arguments);try{var f=E7().fans;if(f.vips.length&&Math.random()<.04){c.u=pick(f.vips);c.badge="VIP"}else if(!c.badge&&f.mods>0&&Math.random()<.01*f.mods)c.badge="Mod"}catch(e){}return c};
+setInterval(function(){try{if(!liv)return;var f=E7().fans.cmd,ks=["hype","sub","clip"].filter(function(k){return f[k]});if(!ks.length||Math.random()>.7)return;var k=pick(ks),c=newChatter(liv);chatPush({u:c.u,col:c.col,badge:c.badge,x:"!"+k});if(k=="hype")liv.hype=Math.min(2.5,(liv.hype||1)+.05);else if(k=="sub")S.sf=(S.sf||0)+liv.ccv*.0002*lvs();else E7().clips++}catch(e){}},1500);
+if(H.EVD&&H.EVD.hate)H.EVD.hate.res=function(e,i){var f=1-Math.min(.75,E7().fans.mods*.25);if(i==0){S.subs=Math.floor(S.subs*(1-.003*f));return"Things calm down. A few fans left."}S.subs=Math.floor(S.subs*(1-.01*f));S.alg={m:1-.05*f,until:S.t+72};return"It keeps growing. You lost some subscribers and reach."};
+/* ---------- live events ---------- */
+function startLe(k){var d=E7();if(!liv){toast("Go live first");return}if(d.le){toast("Finish the current event first");return}if(k=="raid"&&Date.now()<d.leCd){toast("Raid train is cooling down");return}var cc=liv.ccv;
+if(k=="sub")d.le={k:"sub",tg:Math.max(10,Math.round(S.subs*.002+cc*.01)),s0:liv.subs,t0:Date.now(),lim:300000};if(k=="char")d.le={k:"char",tg:Math.max(50,Math.round(cc*.02)),raised:0,t0:Date.now(),lim:600000};if(k=="raid")d.le={k:"raid",st:0,t0:Date.now(),lim:180000,nxt:Date.now()+500};
+liv.hype=Math.min(3,(liv.hype||1)+.3);toast("Stream event started")}
+var ot=window.tip;if(ot)window.tip=function(c,a){var r=ot.apply(this,arguments);try{var le=E7().le;if(le&&le.k=="char"){S.cash-=a*(window.cutF?window.cutF():1);le.raised+=a}}catch(e){}return r};
+setInterval(function(){try{var d=E7(),le=d.le;if(!le)return;if(!liv){d.le=null;return}var el=Date.now()-le.t0;
+if(le.k=="sub"){if(liv.subs-le.s0>=le.tg){var rw=Math.round(50+le.tg*.5);S.cash+=rw;liv.hype=Math.min(3,liv.hype+.4);d.sc++;toast("Subathon complete! +"+money(rw));note("Subathon goal hit: +"+money(rw));d.le=null}else if(el>le.lim){d.le=null;toast("The subathon timer ran out")}}
+else if(le.k=="char"){if(le.raised>=le.tg){C().sp.rep+=2;S.rb=Math.max(S.rb||0,S.t+48);d.ch++;toast("Charity goal reached!");note("Charity stream raised "+money(le.raised));d.le=null}else if(el>le.lim){if(le.raised>0)C().sp.rep+=1;note("Charity stream ended. Raised "+money(le.raised));d.le=null}}
+else if(le.k=="raid"){if(Date.now()>=le.nxt&&le.st<6){le.st++;le.nxt=Date.now()+30000;var add=Math.max(5,Math.round(liv.ccv*.06));liv.tg=(liv.tg||liv.ccv)+add;liv.ccv+=Math.ceil(add*.5);S.subs+=Math.round(add*.01);toast("Raid "+le.st+" of 6: +"+n(add)+" viewers")}if(le.st>=6){d.leCd=Date.now()+600000;d.rt++;d.le=null;note("Raid train finished")}}}catch(e){}},1000);
+function vStream(){var d=E7(),le=d.le,h="";if(!liv)h+=card("<small>You are not live. Start a stream, then pick an event here.</small>");
+if(le){var p=le.k=="sub"?(liv?(liv.subs-le.s0)/le.tg*100:0):le.k=="char"?le.raised/le.tg*100:le.st/6*100,tx=le.k=="sub"?"Subathon: gain "+n(le.tg)+" subs in 5 minutes":le.k=="char"?"Charity stream: raise "+money(le.tg)+" in Supers (all donated)":"Raid train: "+le.st+" of 6 raids";h+=card("<h4>"+tx+"</h4>"+bar(p)+btn("Cancel event","g7_lc","1",1))}
+else h+=card("<h4>Subathon</h4><small>Hit a subscriber goal in 5 minutes for cash and a hype boost.</small><br>"+btn("Start subathon","g7_ls","sub"))+card("<h4>Charity stream</h4><small>Supers are donated, not paid to you. Reach the goal in 10 minutes for sponsor reputation and a views boost.</small><br>"+btn("Start charity stream","g7_ls","char"))+card("<h4>Raid train</h4><small>Six raids over 3 minutes bring bursts of viewers and subs."+(Date.now()<d.leCd?" Ready in "+Math.ceil((d.leCd-Date.now())/60000)+" min.":"")+"</small><br>"+btn("Start raid train","g7_ls","raid"));
+return h+card("<small>Done so far: "+d.sc+" subathons, "+d.ch+" charity streams, "+d.rt+" raid trains.</small>")}
+/* ---------- side channel ---------- */
+var xs=window.xspend;
+function vSide(){var c2=E7().ch2;if(!c2.on)return S.subs<10000?card("<small>Unlocks at 10,000 subscribers.</small>"):card("<h4>Start a second channel</h4><small>It grows on its own, earns a bit every day, and needs regular uploads to keep growing. Costs $2,000 to set up.</small><input id=\"g7_cn\" class=\"si\" maxlength=\"24\" placeholder=\"Channel name\" style=\"margin-top:8px\">"+btn("Start for $2,000","g7_so","1"));
+var cd=Math.max(0,Math.ceil((c2.last+120000-Date.now())/1000));return card("<h4>"+esc(c2.name)+"</h4><div class=\"rw\"><span>Subscribers</span><b>"+n(Math.floor(c2.subs))+"</b></div><div class=\"rw\"><span>Views</span><b>"+n(Math.floor(c2.views))+"</b></div><div class=\"rw\"><span>Earned so far</span><b>"+money(c2.rev)+"</b></div><small>Upload every few days or it loses subscribers. Each upload costs 10 energy.</small><br>"+(cd?"<small>Next upload in "+cd+" seconds</small>":btn("Upload to "+esc(c2.name),"g7_sp","1")))}
+/* ---------- legacy ---------- */
+function pts(){return S.subs>=1e9?1+Math.floor(Math.log10(S.subs/1e9)*3):0}
+function vLegacy(){var lg=X().lg||0,p=pts();return card("<h4>Legacy</h4><small>Reach 1 billion subscribers, then retire. You start a brand new channel, keep your settings, and earn permanent legacy points. Each point gives +10% views and +10% pay forever.</small><div class=\"rw\"><span>Legacy points</span><b>"+lg+" (+"+Math.round(lg*10)+"%)</b></div>")+(p?card("<b>You can retire now for "+p+" legacy point"+(p>1?"s":"")+".</b><br><small>This wipes your channel, money and videos.</small><br>"+btn("Retire and start over","g7_rt","1")):card("<small>You have "+n(S.subs)+" of 1B subscribers.</small>"+bar(S.subs/1e9*100)))}
+function retire(){var x=X(),keep={};["th","nf","gs","nol","sfx","vib","nbo","x","xconf","xauto"].forEach(function(k){if(S[k]!==undefined)keep[k]=S[k]});x.lg=(x.lg||0)+pts();S=def();Object.assign(S,keep);if(S.x&&typeof S.x=="object"){S.x.mm=null;S.x.mv=null;delete S.x.c}fix();save();tab="home";draw();toast("A new legacy begins")}
+/* ---------- friends ---------- */
+var FR={rows:null,busy:0,code:""},UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+var fr=function(){var x=X();if(!Array.isArray(x.fr))x.fr=[];return x.fr};
+function loadFr(){if(!API||!API.ok()||!fr().length){FR.rows=[];return}FR.busy=1;API.api("/rest/v1/profiles?select=user_id,name,subs,views&order=subs.desc&user_id=in.("+fr().map(function(f){return f.id}).join(",")+")",{auth:false}).then(function(j){FR.rows=j||[];FR.busy=0;if(C().ht=="friends")H.render()}).catch(function(e){FR.busy=0;toast(e.message)})}
+function copy(t){try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){toast("Copied")},function(){fb(t)});return}}catch(e){}fb(t)}
+function fb(t){var a=document.createElement("textarea");a.value=t;a.style.cssText="position:fixed;left:-999px;opacity:0";document.body.appendChild(a);a.select();try{document.execCommand("copy");toast("Copied")}catch(e){toast("Copy is not available")}document.body.removeChild(a)}
+function vFriends(){if(!API||!API.ok())return card("<small>Set up the global server first (Global tab). Friends use the same leaderboard.</small>");if(!API.A.ses)return card("<small>Sign in on the Global tab to use friends.</small>");var h=card("<h4>Your friend code</h4><small style=\"word-break:break-all\">"+esc(API.A.ses.id)+"</small><br>"+btn("Copy my code","g7_fc","1",1)+"<br><small>Send it to a friend. They paste it below. You must be on the leaderboard (Global tab) for friends to see you.</small>")+card("<h4>Add a friend</h4><input id=\"g7_fi\" class=\"si\" placeholder=\"Paste a friend code\">"+btn("Add friend","g7_fa","1"));
+if(FR.rows==null){loadFr();return h+card("<small>Loading...</small>")}
+h+=card("<h4>Friends leaderboard</h4>"+btn("Refresh","g7_fl","1",1)+(FR.busy?"<small>Loading...</small>":"")+(FR.rows.length?FR.rows.map(function(r,i){return'<div class="rw"><span>'+(i+1)+". "+esc(r.name)+'</span><b>'+n(r.subs)+' subs</b></div>'}).join(""):"<br><small>No friends on the board yet.</small>")+(fr().length?btn("Remove all friends","g7_fx","1",1):""));return h}
+/* ---------- side channel and daily ---------- */
+function dailyX7(){var d=E7();d.fans.vips.forEach(function(v){if(Math.random()<.35){var a=Math.min(500,Math.round(2+S.subs*.00002));S.cash+=a;S.er=(S.er||0)+a;note(v+" tipped you "+money(a))}});
+var c2=d.ch2;if(c2.on){var idle=(Date.now()-c2.last)/864e5;c2.subs*=idle>3?.99:1.002;c2.views+=c2.subs*.15;var inc=c2.subs*.15/1000*3*(window.rvm?window.rvm():1);S.cash+=inc;S.er=(S.er||0)+inc;c2.rev+=inc}}
+var ot0=window.tick0;if(ot0)window.tick0=function(){var r=ot0.apply(this,arguments);try{var d=E7(),dd=day();if(S.t%24===0&&d.ld!==dd){d.ld=dd;dailyX7()}}catch(e){}return r};
+H.tabs.push(["series","Series"],["fans","Fans"],["stream","Stream"],["side","Side"],["legacy","Legacy"],["friends","Friends"]);H.views.series=vSeries;H.views.fans=vFans;H.views.stream=vStream;H.views.side=vSide;H.views.legacy=vLegacy;H.views.friends=vFriends;H.noRefresh.series=1;H.noRefresh.friends=1;
+/* ---------- actions ---------- */
+document.addEventListener("click",function(e){var el=e.target.closest&&e.target.closest("[data-a]");if(!el)return;var a=el.dataset.a,p=el.dataset.p;if(!a||a.indexOf("g7_")!=0)return;var d=E7(),f=d.fans,go=1,v=function(i){var q=document.getElementById(i);return q?q.value.trim():""};
+if(a=="g7_sc"){var nm=v("g7_sn").replace(/[^\w .'-]/g,"").slice(0,30);if(!nm){toast("Name your series");return}if(d.sr.list.length>=10){toast("10 series is the limit");return}d.sr.list.push({id:d.sr.nid++,name:nm,n:0});toast("Series created")}
+else if(a=="g7_sa"){d.sr.act=d.sr.act==+p?null:+p}
+else if(a=="g7_sf"){var k=0;S.vids.forEach(function(x){if(k<3&&!x.sr&&x.f!="Short"&&x.f!="Live"){addEp(+p,x);k++}});toast(k?"Added "+k+" video"+(k>1?"s":""):"No free videos to add")}
+else if(a=="g7_sd"){S.vids.forEach(function(x){if(x.sr==+p)delete x.sr});d.sr.list=d.sr.list.filter(function(s){return s.id!=+p});if(d.sr.act==+p)d.sr.act=null}
+else if(a=="g7_md"){if(p=="+"&&f.mods<slots())f.mods++;else if(p=="-"&&f.mods>0)f.mods--}
+else if(a=="g7_vp"){if(p=="+"&&f.vips.length<5&&S.subs>=500)f.vips.push(rname());else if(p=="-")f.vips.pop()}
+else if(a=="g7_cm"){f.cmd[p]=f.cmd[p]?0:1}
+else if(a=="g7_mm"){S.memb=S.memb?0:1}
+else if(a=="g7_tp"){var t=TI.filter(function(x){return x.k==p})[0],pp=d.tier[p].p,cost=t.base*Math.pow(pp+1,2);if(pp>=3)return;if(S.cash<cost){toast("Not enough cash");return}S.cash-=cost;d.tier[p].p++;toast(t.n+" perk added")}
+else if(a=="g7_ls"){startLe(p)}
+else if(a=="g7_lc"){d.le=null}
+else if(a=="g7_so"){if(S.cash<2000){toast("Not enough cash");return}var cn=v("g7_cn").replace(/[^\w .'-]/g,"").slice(0,24)||"Side Quest";S.cash-=2000;d.ch2={on:1,name:cn,subs:200,views:0,rev:0,last:Date.now(),post:0};toast("Second channel started")}
+else if(a=="g7_sp"){var c2=d.ch2;if(Date.now()-c2.last<120000){toast("Too soon");return}if(!xs||!xs(10)){toast("Not enough energy");return}c2.last=Date.now();c2.post++;var g=Math.round(Math.max(5,c2.subs*.01+S.subs*.0002)*(.7+Math.random()*.7));c2.subs+=g;toast("Uploaded! +"+n(g)+" subscribers on "+c2.name)}
+else if(a=="g7_rt"){if(!window.__rtc||Date.now()-window.__rtc>5000){window.__rtc=Date.now();toast("This wipes your channel. Tap Retire again to confirm.");return}window.__rtc=0;retire();H.render();return}
+else if(a=="g7_fc"){go=0;copy(API.A.ses.id)}
+else if(a=="g7_fa"){go=0;var id=v("g7_fi");if(!UUID.test(id)){toast("That is not a friend code");return}if(id==API.A.ses.id){toast("That is your own code");return}if(fr().some(function(x){return x.id==id})){toast("Already added");return}API.api("/rest/v1/profiles?select=user_id,name&user_id=eq."+id,{auth:false}).then(function(j){if(!j||!j[0]){toast("No player found with that code");return}fr().push({id:id,name:j[0].name});FR.rows=null;save();toast("Added "+j[0].name);H.render()}).catch(function(er){toast(er.message)})}
+else if(a=="g7_fl"){go=0;FR.rows=null;H.render()}
+else if(a=="g7_fx"){X().fr=[];FR.rows=[]}
+else return;
+if(go){save();H.render();draw()}});
+}catch(e){try{console.error("addon7",e)}catch(_){}}})();
 </script>
 <script>
 (function(){try{var C=window.Capacitor;if(!C)return;
