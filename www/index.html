@@ -636,7 +636,7 @@ function tags(s){return String(s||"").split(/[,\s]+/).map(function(a){return a.r
 function tg(k,l){return '<span class="chip '+(X()[k]?"on":"")+'" data-a="x_tog" data-p="'+k+'">'+l+'</span>'}
 function drafts(){var x=X();return "<h3>Drafts</h3>"+(x.dr.length?x.dr.map(function(d,i){return '<span class="chip" data-a="x_dl" data-p="'+i+'">'+esc(d.l)+'</span>'}).join("")+'<br>':"")+'<button class="btn sec" data-a="x_ds" style="margin:6px 0 0">Save as draft</button>'+(x.dr.length?'<button class="btn sec" data-a="x_dc" style="margin:6px 0 0">Delete all drafts</button>':"")}
 var BASE=TP.length,CATS={ent:[1.3,.8,.4,1],game:[1.4,.7,.8,1],edu:[.8,1.5,1.5,1.1],life:[1,1.1,.8,1.2],tech:[.9,1.8,1.5,1],fun:[1.3,.7,.3,1]},CATN={ent:"Entertainment",game:"Gaming",edu:"Education",life:"Lifestyle",tech:"Tech",fun:"Comedy"};
-function regTopics(){try{var x=X();(x.ct||[]).forEach(function(t){if(TP.indexOf(t.n)<0)TP.push(t.n);TOP[t.n]=CATS[t.k]||[1,1,1,1]})}catch(e){}}
+function regTopics(){try{var x=X();if(!Array.isArray(x.ct))x.ct=[];x.ct=x.ct.filter(function(t){return t&&typeof t.n=="string"&&/^[A-Za-z0-9][A-Za-z0-9 '&!?-]{1,15}$/.test(t.n)});x.ct.forEach(function(t){if(TP.indexOf(t.n)<0)TP.push(t.n);TOP[t.n]=CATS[t.k]||[1,1,1,1]})}catch(e){}}
 function topicBox(m){if(m=="post")return"";var x=X(),h='<h3>Custom topic</h3><input id="x_ctn" class="si" maxlength="16" placeholder="Name your own topic" value="'+esc(x.ctn||"")+'">'+chips(Object.keys(CATN).map(function(k){return[k,CATN[k]]}),x.ctk||"ent","x_ctk")+'<button class="btn sec" data-a="x_cta" data-p="1" style="margin:6px 0 0">Add topic</button>';if(x.ct&&x.ct.length)h+='<div style="margin-top:6px">'+x.ct.map(function(t){return'<span class="chip" data-a="x_ctd" data-p="'+esc(t.n)+'">'+esc(t.n)+" \u2715</span>"}).join("")+'</div><small>Tap a topic with the X to remove it. Its category sets its audience size, ad pay, search and subscriber rates.</small>';return h}
 function extras(m){var x=X(),h="";
 if(m=="long")h='<h3>Details</h3><input id="x_vt" class="si" maxlength="80" placeholder="Tags, up to 5 (more tags help it get found)" value="'+esc(x.vt)+'">'+setRow("Comments","Turn off to keep this video comment free",chips([[1,"On"],[0,"Off"]],x.vcm,"x_vcm"))+setRow("Extras","Each one makes the video a little better",tg("vcap","Captions")+tg("vch","Chapters")+tg("ves","End screen")+tg("pre","Premiere (bonus subs)")+tg("ab","A/B test thumbnails (free)"));
@@ -841,8 +841,9 @@ pzBtn();
 /* Build 20 add-on: Career hub (goals, events, sponsors, money, rivals, collabs, ideas) and a harder, more realistic economy */
 (function(){try{
 var X=function(){if(!S.x||typeof S.x!="object")S.x={};return S.x};
+window.__dm=function dm(t,d){for(var k in d){var v=d[k];if(!(k in t)||t[k]==null||(typeof t[k]!=typeof v)||(Array.isArray(v)!==Array.isArray(t[k])))t[k]=JSON.parse(JSON.stringify(v));else if(v&&typeof v=="object"&&!Array.isArray(v))dm(t[k],v)}return t};
 var D={gd:-1,gl:[],gt:0,st:0,stmax:0,wk:null,wkd:0,evq:[],evr:0,rest:[],qp:null,sp:{o:[],a:null,rep:0},spd:0,fin:{debt:0,h:[],tb:null,tx:0,ex:0},dc:0,rv:null,rvw:0,cl:{cd:0,pc:{}},cld:0,id:{l:[],d:-1,p:null},idu:0,mg:0,cpm:1,hard:1,ld:-1,ht:"goals"};
-var C=function(){var x=X();if(!x.c||typeof x.c!="object")x.c={};var c=x.c;for(var k in D)if(!(k in c))c[k]=JSON.parse(JSON.stringify(D[k]));if(c.fin.tb==null)c.fin.tb=S.er||0;return c};
+var C=function(){var x=X();if(!x.c||typeof x.c!="object")x.c={};var c=x.c;window.__dm(c,D);if(c.fin.tb==null)c.fin.tb=S.er||0;return c};
 var day=function(){return Math.floor(S.t/24)},cl=function(a,b,v){return Math.max(a,Math.min(b,v))},pick=function(a){return a[Math.floor(Math.random()*a.length)]};
 var longs=function(){return S.vids.filter(function(v){return v.f!="Short"&&v.f!="Live"})};
 var avg5=function(){var L=longs().slice(0,5);return L.length?L.reduce(function(a,v){return a+v.views},0)/L.length:0};
@@ -948,7 +949,7 @@ btnHdr();C();
 (function(){try{
 var X=function(){if(!S.x||typeof S.x!="object")S.x={};return S.x};
 var H=window.xhub;if(!H)return;var C=H.C,day=function(){return Math.floor(S.t/24)},cl=function(a,b,v){return Math.max(a,Math.min(b,v))};
-var E=function(){var c=C();if(!c.x6)c.x6={};var d=c.x6,D={en:100,enT:Date.now(),hl:{peak:0,peakEl:0,sup:0},tr:[],aw:-1,ys:null,inv:{p:{idx:100,tech:100,coin:100},u:{idx:0,tech:0,coin:0},cost:{idx:0,tech:0,coin:0}},ni:{k:null,at:-999},ld:-1};for(var k in D)if(!(k in d))d[k]=JSON.parse(JSON.stringify(D[k]));return d};
+var E=function(){var c=C();if(!c.x6)c.x6={};var d=c.x6,D={en:100,enT:Date.now(),hl:{peak:0,peakEl:0,sup:0},tr:[],aw:-1,ys:null,inv:{p:{idx:100,tech:100,coin:100},u:{idx:0,tech:0,coin:0},cost:{idx:0,tech:0,coin:0}},ni:{k:null,at:-999},ld:-1};window.__dm(d,D);return d};
 var money=function(v){return typeof m0=="function"?m0(v):"$"+Math.round(v)};
 /* ---------- energy ---------- */
 function en(){var d=E(),t=Date.now();d.en=cl(0,100,d.en+Math.max(0,(t-d.enT)/60000)*6);d.enT=t;return d.en}
@@ -962,7 +963,7 @@ var oe=window.endLive;if(oe)window.endLive=function(){try{if(liv){var h=E().hl;h
 var ot=window.tip;if(ot)window.tip=function(c,a){try{var h=E().hl;h.sup=Math.max(h.sup,a)}catch(e){}return ot.apply(this,arguments)};
 /* ---------- niches ---------- */
 var NI={gaming:{n:"Gaming",v:1.1,r:.85,d:"Big audiences, lower ad rates"},tech:{n:"Tech",v:.92,r:1.3,d:"Smaller audiences, high ad rates"},vlogs:{n:"Vlogs",v:1,r:1,d:"Balanced"},cooking:{n:"Cooking",v:.97,r:1.1,d:"Steady and a bit above average pay"},edu:{n:"Education",v:.85,r:1.4,d:"Smallest audiences, best ad rates"},comedy:{n:"Comedy",v:1.08,r:.9,d:"Shareable, but advertisers are picky"}};
-var lgm=function(){return 1+.1*(X().lg||0)};window.nvm=function(){var k=E().ni.k;return(k&&NI[k]?NI[k].v:1)*lgm()};window.nrm=function(){var k=E().ni.k;return(k&&NI[k]?NI[k].r:1)*lgm()};
+var lgm=function(){var l=+X().lg;return 1+.1*(isFinite(l)&&l>0?Math.min(l,1000):0)},sane=function(r){return isFinite(r)&&r>0?r:1};window.nvm=function(){var k=E().ni.k;return sane((k&&NI[k]?NI[k].v:1)*lgm())};window.nrm=function(){var k=E().ni.k;return sane((k&&NI[k]?NI[k].r:1)*lgm())};
 /* ---------- investments ---------- */
 var AS=[["idx","Index fund",.008,.0003],["tech","Tech stock",.03,.0005],["coin","Crypto",.08,.0004]];
 function gauss(){var a=0;for(var i=0;i<4;i++)a+=Math.random();return(a-2)*1.732}
@@ -974,7 +975,8 @@ if(d.ys&&S.subs>d.ys*1.5){d.tr.push({y:y+1,n:"Breakout channel"});S.cash+=pr;not
 if(d.hl.peak>0&&d.tr.length%2==0){d.tr.push({y:y+1,n:"Best live stream"})}d.ys=S.subs}
 var ot0=window.tick0;if(ot0)window.tick0=function(){var r=ot0.apply(this,arguments);try{var d=E(),dd=day();if(S.t%24===0&&d.ld!==dd){d.ld=dd;dailyX()}}catch(e){}return r};
 /* ---------- time of day theme ---------- */
-setInterval(function(){try{if(!X().tod)return;var h=new Date().getHours(),t=h>=19||h<7?"dark":"light";if(S.th!==t){S.th=t;applyTh();save()}}catch(e){}},60000);
+function todTheme(){try{if(!X().tod)return;var h=new Date().getHours(),t=h>=19||h<7?"dark":"light";if(S.th!==t){S.th=t;applyTh();save()}}catch(e){}}
+setInterval(todTheme,60000);todTheme();
 /* ---------- accounts (Supabase) ---------- */
 var A={ses:null,lb:null,busy:0,sort:"subs"};try{A.ses=JSON.parse(localStorage.getItem("ytsim_auth")||"null")}catch(e){}
 var srv=function(){var s=X().srv;return s&&typeof s=="object"?s:{u:"",k:""}};
@@ -1021,7 +1023,7 @@ else if(a=="g_buy"){var q=p.split(":"),id=q[0],px=d.inv.p[id],amt=q[1]=="max"?S.
 else if(a=="g_sell"){var u2=d.inv.u[p];if(u2>0){var val=u2*d.inv.p[p];S.cash+=val;d.inv.u[p]=0;d.inv.cost[p]=0;toast("Sold for "+money(val))}}
 else if(a=="g_ni"){if(NI[p]&&(!d.ni.k||day()-d.ni.at>=30)){if(d.ni.k)S.subs=Math.floor(S.subs*.92);d.ni.k=p;d.ni.at=day();toast("Niche: "+NI[p].n)}}
 else if(a=="g_acct"){go=0;H.C().ht="global";var b=document.getElementById("xhb");if(b)b.click();return}
-else if(a=="g_tod")x.tod=+p?1:0;
+else if(a=="g_tod"){x.tod=+p?1:0;todTheme()}
 else return;
 if(go){save();H.render();draw()}});
 /* settings */
@@ -1036,16 +1038,16 @@ var H=window.xhub,API=window.xapi;if(!H)return;var X=function(){if(!S.x||typeof 
 var day=function(){return Math.floor(S.t/24)},cl=function(a,b,v){return Math.max(a,Math.min(b,v))},pick=function(a){return a[Math.floor(Math.random()*a.length)]};
 var money=function(v){return typeof m0=="function"?m0(v):"$"+Math.round(v)},esc=function(t){return String(t==null?"":t).replace(/[&<>"]/g,"")};
 var D7={sr:{list:[],act:null,nid:1},fans:{mods:0,vips:[],cmd:{hype:0,sub:0,clip:0}},tier:{b:{p:0},s:{p:0},g:{p:0}},le:null,leCd:0,sc:0,ch:0,rt:0,clips:0,ch2:{on:0,name:"Side Quest",subs:0,views:0,rev:0,last:0,post:0},ld:-1};
-var E7=function(){var c=C();if(!c.x7)c.x7={};var d=c.x7;for(var k in D7)if(!(k in d))d[k]=JSON.parse(JSON.stringify(D7[k]));return d};
+var E7=function(){var c=C();if(!c.x7)c.x7={};var d=c.x7;window.__dm(d,D7);return d};
 var bar=function(p){return'<div class="bar"><div style="width:'+cl(0,100,p)+'%"></div></div>'};
 var btn=function(l,a,p,s){return'<button class="btn'+(s?" sec":"")+'" data-a="'+a+'" data-p="'+p+'" style="margin:6px 0 0">'+l+'</button>'};
 var card=function(t){return'<div class="card">'+t+'</div>'};
 /* ---------- series ---------- */
 function addEp(sid,v){var s=E7().sr.list.filter(function(x){return x.id==sid})[0];if(!s||v.sr)return;v.sr=sid;s.n++}
-window.srm=function(v){if(!v.sr)return 1;var s=E7().sr.list.filter(function(x){return x.id==v.sr})[0];if(!s||s.n<2)return 1;return 1+Math.min(.3,(s.n-1)*.05)+(s.n>=5?.05:0)};
+window.srm=function(v){if(!v.sr)return 1;var n=0;for(var i=0;i<S.vids.length;i++)if(S.vids[i].sr==v.sr)n++;if(n<2)return 1;return 1+Math.min(.3,(n-1)*.05)+(n>=5?.05:0)};
 var ou=window.upload;if(ou)window.upload=function(){var v0=S.vids[0],r=ou.apply(this,arguments);try{var v=S.vids[0];if(v&&v!==v0&&v.f!="Short"&&v.f!="Live"){var a=E7().sr.act;if(a)addEp(a,v)}}catch(e){}return r};
 function vSeries(){var d=E7().sr,h=card("<small>A series groups videos into one playlist. Fans binge series, so every video in it gets a views boost that grows with each episode (up to +35%). New uploads join your active series automatically.</small><input id=\"g7_sn\" class=\"si\" maxlength=\"30\" placeholder=\"Series name\" style=\"margin-top:8px\">"+btn("Create series","g7_sc","1"));
-if(!d.list.length)return h+card("<small>No series yet.</small>");d.list.forEach(function(s){var b=Math.round((window.srm({sr:s.id})-1)*100);h+='<div class="card"><div class="rw" style="border:0;padding:0"><b>'+esc(s.name)+(d.act==s.id?" (active)":"")+'</b><span>'+s.n+' episode'+(s.n==1?"":"s")+'</span></div><small>'+(s.n>=2?"Boost +"+b+"% views":"Add 2+ videos for a boost")+'</small><div class="g">'+btn(d.act==s.id?"Stop auto-add":"Make active","g7_sa",s.id,1)+btn("Add latest 3","g7_sf",s.id,1)+btn("Delete","g7_sd",s.id,1)+'</div></div>'});return h}
+if(!d.list.length)return h+card("<small>No series yet.</small>");d.list.forEach(function(s){s.n=S.vids.filter(function(x){return x.sr==s.id}).length;var b=Math.round((window.srm({sr:s.id})-1)*100);h+='<div class="card"><div class="rw" style="border:0;padding:0"><b>'+esc(s.name)+(d.act==s.id?" (active)":"")+'</b><span>'+s.n+' episode'+(s.n==1?"":"s")+'</span></div><small>'+(s.n>=2?"Boost +"+b+"% views":"Add 2+ videos for a boost")+'</small><div class="g">'+btn(d.act==s.id?"Stop auto-add":"Make active","g7_sa",s.id,1)+btn("Add latest 3","g7_sf",s.id,1)+btn("Delete","g7_sd",s.id,1)+'</div></div>'});return h}
 /* ---------- fans ---------- */
 var CM=[["hype","!hype","Chat hype boosts your stream",100],["sub","!sub","Chat nudges viewers to subscribe",500],["clip","!clip","Fans clip your best moments",2000]];
 var TI=[{k:"b",n:"Bronze",price:2,conv:.004,base:100},{k:"s",n:"Silver",price:5,conv:.0015,base:300},{k:"g",n:"Gold",price:10,conv:.0006,base:800}];
@@ -1124,7 +1126,7 @@ var H=window.xhub;if(!H)return;var X=function(){if(!S.x||typeof S.x!="object")S.
 var day=function(){return Math.floor(S.t/24)},cl=function(a,b,v){return Math.max(a,Math.min(b,v))},pick=function(a){return a[Math.floor(Math.random()*a.length)]};
 var money=function(v){return typeof m0=="function"?m0(v):"$"+Math.round(v)},esc=function(t){return String(t==null?"":t).replace(/[&<>"]/g,"")};
 var D8={off:0,lv:{},nm:{},ld:-1};
-var E8=function(){var c=C();if(!c.x8)c.x8={};var d=c.x8;for(var k in D8)if(!(k in d))d[k]=JSON.parse(JSON.stringify(D8[k]));return d};
+var E8=function(){var c=C();if(!c.x8)c.x8={};var d=c.x8;window.__dm(d,D8);return d};
 var btn=function(l,a,p,s){return'<button class="btn'+(s?" sec":"")+'" data-a="'+a+'" data-p="'+p+'" style="margin:6px 0 0">'+l+'</button>'};
 var card=function(t){return'<div class="card">'+t+'</div>'};
 /* ---------- staff and offices ---------- */
@@ -1161,7 +1163,7 @@ else return;save();H.render();draw()});
 (function(){try{
 var H=window.xhub;if(!H)return;var C=H.C,esc=function(t){return String(t==null?"":t).replace(/[&<>"]/g,"")};
 var btn=function(l,a,p,s){return'<button class="btn'+(s?" sec":"")+'" data-a="'+a+'" data-p="'+p+'" style="margin:6px 0 0">'+l+'</button>'},card=function(t){return'<div class="card">'+t+'</div>'};
-var V=function(){var c=C();if(!c.ver)c.ver={ph:0,age:0,ok:0,mig:null,code:"",rv:0,sel:0,nm:0};var v=c.ver;if(v.mig==null)v.mig=(S.mon||S.vids.some(function(x){return x.f=="Live"}))?1:0;return v};
+var V=function(){var c=C();if(!c.ver||typeof c.ver!="object")c.ver={};var v=c.ver;window.__dm(v,{ph:0,age:0,ok:0,code:"",rv:0,sel:0,nm:0});if(!("mig"in v))v.mig=null;if(v.mig==null)v.mig=(S.mon||S.vids.some(function(x){return x.f=="Live"}))?1:0;return v};
 var pending=function(v){return v.rv&&Date.now()<v.rv};
 function settle(v){if(v.rv&&Date.now()>=v.rv){v.rv=0;if(v.age){v.ok=1;toast("Your age check was approved");note("Age verification approved")}}}
 var AGE={13:"13 to 15",16:"16 or 17",18:"18 or older"};
