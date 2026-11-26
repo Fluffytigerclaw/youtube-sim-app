@@ -61,3 +61,21 @@ create trigger limit_growth before update on public.profiles
   for each row execute function public.limit_profile_growth();
 ```
 The game also refuses to publish scores from a channel that used the cheat panel, and every save is signed so edited saves are rejected. No offline game can be fully tamper-proof, so treat the board as for fun.
+
+## Account deletion and password reset
+The app has "Delete my account and data" and "Forgot your password?". Both need a little setup:
+
+1. **Delete account**: run this in the SQL Editor. Without it, the app still deletes the leaderboard row and cloud save, but the login itself stays until you remove it in Authentication > Users.
+```sql
+create or replace function public.delete_my_account() returns void
+language plpgsql security definer set search_path = public, auth as $$
+begin
+  delete from auth.users where id = auth.uid();
+end $$;
+revoke all on function public.delete_my_account() from public, anon;
+grant execute on function public.delete_my_account() to authenticated;
+```
+2. **Password reset by code** (works inside the app, no web page needed): in Authentication > Email Templates > "Reset Password", change the body to show the code, for example: `Your YouTube Sim reset code is {{ .Token }}`.
+
+## Privacy
+Google Play requires a privacy policy page for apps that collect an email address. Host one (a free GitHub Pages page works) that says what is stored: email and a hashed password, plus (only if the player opts in) channel name, subscribers, views, cash and day for the leaderboard, and an optional cloud save. Say players can delete everything in the app. The in-app Privacy card has a plain-language version of this. This is not legal advice.
