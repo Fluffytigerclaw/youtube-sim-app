@@ -46,3 +46,18 @@ create policy "delete own save" on public.saves for delete using (auth.uid() = u
 - To remove a player completely, delete them under Authentication > Users in the dashboard. Their rows are removed automatically.
 
 - Friends use the same `profiles` table (no extra SQL). A friend code is the player user id; the friends list is stored in the game save.
+
+## Optional: slow down fake scores
+This stops a leaderboard row from jumping absurdly in one day (run it in the SQL Editor):
+```sql
+create or replace function public.limit_profile_growth() returns trigger language plpgsql as $$
+begin
+  if tg_op = 'UPDATE' and new.subs > old.subs * 20 + 1000000 and now() - old.updated_at < interval '1 day' then
+    raise exception 'score grew too fast';
+  end if;
+  return new;
+end $$;
+create trigger limit_growth before update on public.profiles
+  for each row execute function public.limit_profile_growth();
+```
+The game also refuses to publish scores from a channel that used the cheat panel, and every save is signed so edited saves are rejected. No offline game can be fully tamper-proof, so treat the board as for fun.
