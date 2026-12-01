@@ -1,5 +1,19 @@
 [
  {
+  "v": "2.0.7",
+  "d": "Dec 1, 2026",
+  "t": "Play streak and Dev menu 3",
+  "items": [
+   "Play streak: a flame card on Home and You shows how many days in a row you have played, with your best streak and total days. Each new day pays a growing bonus, with extra rewards every 7 and 30 days",
+   "4 new honors for playing 3, 7, 30 and 100 days in a row",
+   "Dev menu 3 with 7 new tabs: Editor (change subscribers, views, cash and more with steps, x2, /2 and exact values), Videos (go viral, boost, flop or delete any video), Honors (unlock or lock any honor), Presets (jump to a new creator, mid career, mega star and more)",
+   "Inspector: browse and edit any value in your save by path, with breadcrumbs and JSON editing",
+   "Toggles: lock cash at $1B, an upload bot, step one tick, and trigger the daily bonus",
+   "Perf tab: frames per second, game ticks per second, save size and memory use, updating live",
+   "Every change made in the new tabs can be undone from Home, and the Classic tools are still there"
+  ]
+ },
+ {
   "v": "2.0.6",
   "d": "Dec 1, 2026",
   "t": "Honors, gear and prestige",
