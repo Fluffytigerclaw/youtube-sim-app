@@ -1,5 +1,19 @@
 [
  {
+  "v": "2.0.6",
+  "d": "Dec 1, 2026",
+  "t": "Honors, gear and prestige",
+  "items": [
+   "Achievements are now Honors: every one has an icon, a tier (Bronze, Silver, Gold, Platinum, Legendary) and a role-style colored name, like Discord role colors. Legendary honors have an animated rainbow badge with a glow",
+   "Honors pay real rewards: cash for every tier, plus prestige points for Gold and above. Filter by tier, see what you have left, and equip any unlocked honor as your title, shown on your You page",
+   "18 new honors for payouts, regulars, inside jokes, face reveal, brands, dubbing, the creator house, conventions, gear, tutorials, daily challenges and rebranding, including secret ones",
+   "New Gear and pay tab in Career, People: set each employee to Budget (30% cheaper), Standard or Premium (30% more, works 15% better). Budget staff work at half strength until you buy them gear, and a cheap editor can corrupt footage",
+   "New Prestige tab in Career, More: spend prestige points on permanent perks (head start, fan base, viral luck, mentor, daily habit) that carry into every future channel",
+   "Rebrand at 1,000,000 subscribers: your channel joins the Hall of Fame, you keep your honors and perks, and start fresh for prestige points",
+   "Daily challenges: three new goals every game day with cash rewards, and a prestige point for finishing all three"
+  ]
+ },
+ {
   "v": "2.0.5",
   "d": "Dec 1, 2026",
   "t": "Tutorial remake",
