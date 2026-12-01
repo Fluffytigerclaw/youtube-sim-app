@@ -1,5 +1,18 @@
 [
  {
+  "v": "2.0.5",
+  "d": "Dec 1, 2026",
+  "t": "Tutorial remake",
+  "items": [
+   "New tutorial with seven chapters: Your first video, Growing your channel, Making money, Live streaming, Career hub, Risks and realism, and Make it yours",
+   "A spotlight dims the screen and highlights the exact button to tap, and it follows the button as you move around",
+   "Steps complete by themselves when you do the action, with Back, Skip and Take me there buttons, a progress bar per chapter, and hints if you get stuck",
+   "Pick any chapter in any order from the new chapter list (You, How to play, or Settings, Tutorial) and replay them any time",
+   "Each chapter pays a one-time reward, and finishing all seven gives a $1,000 bonus",
+   "Fixed: the update banner could cover the tutorial card"
+  ]
+ },
+ {
   "v": "2.0.4",
   "d": "Dec 1, 2026",
   "t": "Faster updates and spacing",
