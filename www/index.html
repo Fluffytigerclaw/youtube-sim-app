@@ -98,7 +98,7 @@ S.sf=(S.sf||0)+ds;const ns=Math.floor(S.sf);S.sf-=ns;S.subs+=ns;if(ns>0)subEv(ns
  const idle=S.vids.length?Math.max(0,S.t-S.vids[0].t):0;if(S.subs>=20){let ch=0;if(idle>240)ch+=S.subs*.00003*Math.min(6,(idle-240)/168)*hf;dl+=ch*(S.team.cm||UNR()<5?.7:1)}
  S.lf=(S.lf||0)+(S.nol?0:dl);let nl=Math.floor(S.lf);S.lf-=nl;nl=Math.max(0,Math.min(nl,Math.floor(S.subs*.05)+1,S.subs));S.subs-=nl;
  S.ld=(S.ld||0)+nl;if(S.ld>=Math.max(5,S.subs*.01)&&S.t-(S.ln||-99)>24){S.ln=S.t;note("You lost "+n(S.ld)+" subscribers recently. "+(idle>240?"Viewers drift away when you stop uploading.":"Weak videos and clickbait can push viewers away."));S.ld=0}
- {const fa=window.__fa||(window.__fa={n:0,m:0,v:0});fa.n+=ns-nl;fa.m+=dm;fa.v+=dv;if(adv){S.s24=(S.s24||[]).concat(fa.n).slice(-24);S.r24=(S.r24||[]).concat(fa.m).slice(-24);fa.n=0;fa.m=0}}if(ns>0&&S.vids[0])addC(S.vids[0],"Subscribed");S.views+=dv;S.hours+=dh;S.cash+=dm;
+ {const fa=window.__fa||(window.__fa={n:0,m:0,v:0});fa.n+=ns-nl;fa.m+=dm;fa.v+=dv;if(adv){S.s24=(S.s24||[]).concat(fa.n).slice(-24);S.r24=(S.r24||[]).concat(fa.m).slice(-24);fa.n=0;fa.m=0}}if(ns>0&&S.vids[0])addC(S.vids[0],"Subscribed");S.views+=dv;S.hours+=dh;if(window.payHold)window.payHold(dm);else S.cash+=dm;
  if(!S.mon&&!S.app&&!S.elg&&S.subs>=500&&(S.hrsL||0)>=3000&&recentUps()>=3){S.elg=1;toast("You can now apply for monetization. Open Studio, then Earn");note("You can now apply for monetization in Studio, Earn")}if(S.app&&!S.mon&&S.t+1-S.app>=24&&(window.verOk?window.verOk("mon"):true)){S.mon=1;toast("Monetization approved! Turn on ads for your videos in Earn");note("Monetization approved. Turn on ads in Earn");modal("Monetization approved","You can now earn money. Turn on ads in Studio, Earn.","#43a047")}
  for(let i=S.ms;i<MS.length;i++)if(S.subs>=MS[i][0]&&!(i==1&&!S.mon&&0)){if(i==1)continue;S.ms=Math.max(S.ms,i+1);toast(MS[i][1]);note("Milestone: "+MS[i][1]);modal(MS[i][1],"You reached "+n(MS[i][0])+" subscribers!",(AWD.find(a=>a[0]==MS[i][0])||[0,0,"#e62117"])[2])}
  if(adv&&S.mon&&S.memb&&S.t%24==0){const mr=window.mtr?window.mtr():Math.floor(S.subs*.004)*.17;S.cash+=mr;dm+=mr}const bk=S.dd[S.dd.length-1];bk.v+=dv;bk.h+=dh;bk.s+=ns;bk.l=(bk.l||0)+nl;bk.r+=dm;S.er=(S.er||0)+dm;if(ns>0&&Math.floor(S.subs/50)>Math.floor((S.subs-ns)/50))note("You reached "+n(Math.floor(S.subs/50)*50)+" subscribers");
@@ -929,7 +929,7 @@ function vRivals(){var c=C(),h="",r=c.rv;if(r)h+='<div class="card"><h4>Challeng
 function chance(x){return cl(.05,.85,.1+.75*Math.min(1,S.subs/x.s)+((C().cl.rel||{})[x.n]||0))}
 function vCollab(){var c=C(),d=day(),h='<div class="card"><small>Collab with another creator to get a burst of subscribers and views. Bigger creators are harder to land. You can try once every 7 days.</small>'+(c.cl.cd>d?'<br><b>Next try in '+(c.cl.cd-d)+' days</b>':'')+'</div>';rivals().slice().sort(function(a,b){return Math.abs(a.s-S.subs)-Math.abs(b.s-S.subs)}).slice(0,6).forEach(function(x){var w=c.cl.pc[x.n]||0;h+='<div class="card"><div class="rw" style="border:0;padding:0"><b>'+x.n+'</b><span>'+n(x.s)+' subs</span></div><small>'+Math.round(chance(x)*100)+'% chance</small>'+(c.cl.cd>d||w>d?"":'<br>'+btn("Invite","h_ri",x.n))+(w>d?'<br><small>Said no. Try again in '+(w-d)+' days.</small>':"")+'</div>'});return h}
 function vIdeas(){var c=C(),h='<div class="card"><small>New ideas every day. Using one sets your next video title. Strong ideas, and ones that match a trend, give your upload a quality boost for 3 days.</small>'+(S.trend&&S.trend.until>S.t?'<br><b>Trending: '+S.trend.tp+'</b>':'')+'</div>';c.id.l.forEach(function(i,k){h+='<div class="card"><b>'+i.ti+'</b>'+(i.tr?' <span class="chip on" style="display:inline-block;margin:0 0 0 4px;padding:2px 8px;font-size:11px">Trending</span>':'')+bar(i.h)+'<small>Hype '+i.h+'</small><br>'+btn("Use this idea","h_id",k)+'</div>'});if(c.id.p)h+='<small>Active idea: '+c.id.p.ti+'</small>';return h}
-var GROUPS=[["today","Today",["goals","events","records"]],["grow","Grow",["ideas","niche","series","rivals","collab"]],["money","Money",["money","spons","invest","side"]],["people","Team and live",["staff","fans","stream"]],["acct","Account",["verify","global","friends"]],["more","More",["legacy","guide"]]];
+var GROUPS=[["today","Today",["goals","events","records"]],["grow","Grow",["ideas","niche","series","rivals","collab"]],["money","Money",["money","real","spons","invest","side"]],["people","Team and live",["staff","fans","stream"]],["acct","Account",["verify","global","friends"]],["more","More",["legacy","guide"]]];
 function groupOf(k){for(var i=0;i<GROUPS.length;i++)if(GROUPS[i][2].indexOf(k)>=0)return GROUPS[i][0];return"more"}
 function members(gk){var out=[];TB.concat(EXT.tabs).forEach(function(x){if(groupOf(x[0])==gk)out.push(x[0])});var ord=(GROUPS.filter(function(g){return g[0]==gk})[0]||[0,0,[]])[2];return out.sort(function(a,b){var i=ord.indexOf(a),j=ord.indexOf(b);return(i<0?99:i)-(j<0?99:j)})}
 function badgeFor(k){var c=C();return k=="events"?c.evq.length:k=="spons"?c.sp.o.length:0}
@@ -1252,6 +1252,35 @@ if(a=="g10_del"){if(!del){del=1;setTimeout(function(){del=0;if(C().ht=="global")
 /* settings */
 var os=window.setUI;window.setUI=function(){var h=os.apply(this,arguments);try{var q=(ssq||"").trim().toLowerCase(),k="help guide how to play report problem bug version privacy";if(!q||q.split(/\s+/).every(function(w){return("Help "+k).toLowerCase().split(/\s+/).some(function(t){return t.indexOf(w)==0})})){var html="<h3>Guide and support</h3>"+'<div class="card" style="padding:4px 14px">'+setRow("How the game works","Guide, plus a button to report a problem",'<button class="btn sec" data-a="g10_help" data-p="1" style="margin:0;width:auto;padding:8px 14px">Open</button>')+setRow("Version",esc(window.ytsVer||"unknown"),"")+"</div>";var mk="<h3>Backup and data</h3>";h=h.indexOf(mk)>=0?h.replace(mk,function(){return html+mk}):h+html}}catch(e){}return h};
 }catch(e){try{console.error("addon10",e)}catch(_){}}})();
+</script>
+<script>
+/* Realism add-on: monthly payouts with a $100 threshold, policy strikes, Realism hub tab */
+(function(){try{
+var H=window.xhub;if(!H)return;var C=H.C,day=function(){return Math.floor(S.t/24)};
+var D={on:1,pay:1,st:1,pend:0,paid:0,last:0,strikes:[],tot:0,pause:0,pv:[],ld:-1};
+var R=function(){if(!S.x||typeof S.x!="object")S.x={};if(!S.x.rl||typeof S.x.rl!="object")S.x.rl={};var r=S.x.rl;for(var k in D)if(!(k in r))r[k]=JSON.parse(JSON.stringify(D[k]));if(!isFinite(r.pend)||r.pend<0)r.pend=0;return r};
+window.payHold=function(a){var r=R();if(r.pay&&isFinite(a))r.pend+=a;else S.cash+=a};
+var nextPay=function(){return(20-day()%30+30)%30};
+function dailyR(){var r=R(),d=day();
+ if(r.pay&&d%30==20&&r.pend>=100){var p=r.pend;S.cash+=p;r.paid+=p;r.last=p;r.pend=0;note("Ad payout received: "+m(p));toast("Ad payout received: "+m(p))}
+ r.strikes=r.strikes.filter(function(x){return d-x<90});
+ if(r.pause&&d>=r.pause){r.pause=0;S.vids.forEach(function(v){if(r.pv.indexOf(v.id)>=0)v.ads=1});r.pv=[];note("Your ad pause ended. Ads are back on.")}
+ if(r.st&&S.mon&&!r.pause){var bad=S.vids.filter(function(v){return v.f!="Short"&&v.f!="Live"&&!v.flag&&S.t-v.t<168&&(v.ctr||0)>=10&&v.q<35});
+  if(bad.length&&Math.random()<.15){bad[0].flag=1;r.strikes.push(d);r.tot++;
+   if(r.strikes.length>=3){S.mon=0;S.app=0;S.elg=0;r.strikes=[];note("Third strike. Monetization was removed. Meet the requirements again to re-apply.");toast("Third strike: monetization removed")}
+   else{r.pause=d+14;r.pv=S.vids.filter(function(v){return v.ads}).map(function(v){return v.id});S.vids.forEach(function(v){v.ads=0});note("Strike "+r.strikes.length+" of 3 for misleading thumbnails on \""+bad[0].title+"\". Ads are paused for 14 days.");toast("You got a strike. Ads paused for 14 days")}}}}
+var ot=window.tick0;if(ot)window.tick0=function(){var x=ot.apply(this,arguments);try{var r=R(),d=day();if(S.t%24===0&&r.ld!==d){r.ld=d;dailyR()}}catch(e){}return x};
+function vReal(){var r=R(),n2=nextPay(),h='<div class="card"><small>Pending ad earnings</small><b style="font-size:28px;display:block">'+m(r.pend)+'</b><small>'+(r.pay?(r.pend>=100?"Paid out ":"Needs $100 to pay out. Next payout day is in ")+(n2==0?"today":n2+" days")+". Total paid out so far: "+m(r.paid):"Payout delay is off. Ad money arrives right away.")+'</small></div>';
+ h+='<div class="card"><h4>Policy strikes ('+r.strikes.length+' / 3)</h4><small>Misleading thumbnails on weak videos can earn a strike. A strike pauses ads for 14 days and lasts 90 days. Three strikes remove monetization.</small>'+(r.pause?'<br><b>Ads paused for '+Math.max(0,r.pause-day())+' more days</b>':'')+'</div>';
+ h+='<div class="card"><div class="rw" style="border:0"><span>Monthly payouts ($100 minimum)</span>'+chips([[1,"On"],[0,"Off"]],r.pay,"r_pay")+'</div><div class="rw"><span>Policy strikes</span>'+chips([[1,"On"],[0,"Off"]],r.st,"r_st")+'</div></div>';return h}
+H.tabs.push(["real","Realism"]);H.views.real=vReal;
+document.addEventListener("click",function(e){var el=e.target.closest&&e.target.closest("[data-a]");if(!el)return;var a=el.dataset.a,p=el.dataset.p;if(!a||a.indexOf("r_")!=0)return;e.stopPropagation();var r=R();
+ if(a=="r_open"){C().ht="real";var b=document.getElementById("xhb");if(b)b.click();return}
+ if(a=="r_pay"){r.pay=+p?1:0;if(!r.pay&&r.pend>0){S.cash+=r.pend;r.pend=0}}else if(a=="r_st")r.st=+p?1:0;else return;
+ save();H.render();draw()},true);
+var os=window.setUI;window.setUI=function(){var h=os.apply(this,arguments);try{var q=(ssq||"").trim().toLowerCase();if(!q||"realism payout strikes".split(" ").some(function(w){return w.indexOf(q.split(/\s+/)[0])==0})){var html='<h3>Realism</h3><div class="card" style="padding:4px 14px">'+setRow("Payouts and strikes","Monthly ad payouts, pending balance and policy strikes",'<button class="btn sec" data-a="r_open" style="margin:0 0 8px">Open Realism</button>')+'</div>';var mk="<h3>Backup and data</h3>";h=h.indexOf(mk)>=0?h.replace(mk,function(){return html+mk}):h+html}}catch(e){}return h};
+var es=window.studio;if(es)window.studio=function(){var h=es.apply(this,arguments);try{if(st=="earn")h='<div class="card"><small>Pending payout</small> <b>'+m(R().pend)+'</b><button class="btn sec" data-a="r_open" style="margin:8px 0 0">Realism: payouts and strikes</button></div>'+h}catch(e){}return h};
+}catch(e){try{console.error("realism",e)}catch(_){}}})();
 </script>
 <script>
 /* Build 34 add-on: Settings grouped into categories */
