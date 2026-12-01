@@ -1516,6 +1516,11 @@ document.addEventListener("click",function(e){var el=e.target.closest&&e.target.
  else if(a=="dm_exp"){try{copy(JSON.stringify(S))}catch(x){}go=false}
  else return;
  if(go){save();draw()}},true);
+
+function leaves(r){return Array.prototype.filter.call(r.querySelectorAll("*"),function(e){return e.children.length==0})}
+function livePatch(){try{if(tab!="dev"||!dv||document.hidden)return;var m=document.getElementById("m");if(!m)return;var t=document.createElement("div");t.innerHTML=window.devUI();var A=leaves(m),Bn=leaves(t);if(A.length!=Bn.length)return;for(var i=0;i<A.length;i++){var x=A[i],y=Bn[i];if(x.tagName!=y.tagName)return}
+ for(i=0;i<A.length;i++){x=A[i];y=Bn[i];var tg=x.tagName;if(tg=="INPUT"||tg=="TEXTAREA"||tg=="SELECT")continue;if(tg=="polyline"){var pt=y.getAttribute("points");if(x.getAttribute("points")!=pt)x.setAttribute("points",pt);continue}if(x.textContent!=y.textContent)x.textContent=y.textContent;if(x.className!==y.className&&typeof x.className=="string")x.className=y.className}}catch(e){}}
+setInterval(livePatch,400);
 }catch(e){try{console.error("devmenu",e)}catch(_){}}})();
 </script>
 <script>
