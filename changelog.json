@@ -1,5 +1,19 @@
 [
  {
+  "v": "2.0.4",
+  "d": "Dec 1, 2026",
+  "t": "Faster updates and spacing",
+  "items": [
+   "Updates are detected within a second of opening the app, every 45 seconds while it is open, and as soon as you come back to it",
+   "A small \"Update is ready\" banner stays above the menu if you tap Later, and opens the full update screen when tapped",
+   "Updates never pop up in the middle of a live stream; you get the banner instead",
+   "Cleaner spacing across the app: roomier cards, buttons and chips with bigger tap targets, aligned rows, and extra room at the bottom so nothing hides behind the menu",
+   "Fixed: the update pop-up could only appear once per app launch",
+   "Fixed: the update screen repeated the version number twice",
+   "Fixed: long labels in grids and rows could overflow instead of wrapping"
+  ]
+ },
+ {
   "v": "2.0.3",
   "d": "Dec 1, 2026",
   "t": "Versions and changelog",
