@@ -48,7 +48,8 @@ jobs:
           rm -rf /tmp/upd && mkdir /tmp/upd && cd /tmp/upd
           git init -q -b main
           cp /tmp/YouTube-Sim.apk .
-          jq -n --argjson vc "$RUN_NO" --arg vn "2.0.0" --arg url "https://raw.githubusercontent.com/Fluffytigerclaw/youtube-sim-updates/main/YouTube-Sim.apk?v=$RUN_NO" --slurpfile cl "$GITHUB_WORKSPACE/changelog.json" --argjson size "$SIZE" --arg sha "$SHA" --arg notes "$NOTES" '{versionCode:$vc,versionName:$vn,url:$url,size:$size,sha256:$sha,notes:$notes,changelog:$cl[0]}' > latest.json
+          VN=$(jq -r '.[0].v' "$GITHUB_WORKSPACE/changelog.json")
+          jq -n --argjson vc "$RUN_NO" --arg vn "$VN" --arg url "https://raw.githubusercontent.com/Fluffytigerclaw/youtube-sim-updates/main/YouTube-Sim.apk?v=$RUN_NO" --slurpfile cl "$GITHUB_WORKSPACE/changelog.json" --argjson size "$SIZE" --arg sha "$SHA" --arg notes "$NOTES" '{versionCode:$vc,versionName:$vn,url:$url,size:$size,sha256:$sha,notes:$notes,changelog:$cl[0]}' > latest.json
           printf '# YouTube Sim updates\n\nThis repo only holds the latest APK and latest.json for the in-app updater.\n' > README.md
           git config user.name "youtube-sim-ci"
           git config user.email "ci@users.noreply.github.com"

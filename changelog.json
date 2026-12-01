@@ -1,30 +1,164 @@
 [
  {
+  "v": "2.0.3",
+  "d": "Dec 1, 2026",
+  "t": "Versions and changelog",
+  "items": [
+   "The update screen and Settings now show the real version number, which follows the changelog from now on",
+   "The changelog lists every version, split into changes and fixes",
+   "Fixed: the update screen kept saying 2.0.0 for every update"
+  ]
+ },
+ {
+  "v": "2.0.2",
+  "d": "Dec 1, 2026",
+  "t": "Live dev menu",
+  "items": [
+   "Dev menu numbers (subs, views, cash, hours, day and hour, charts, live viewers, audience) now update by themselves while time is running",
+   "Fixed: dev menu values only refreshed when you tapped something"
+  ]
+ },
+ {
+  "v": "2.0.1",
+  "d": "Dec 1, 2026",
+  "t": "Dev menu remaster",
+  "items": [
+   "Remastered dev menu (tap the logo): Home dashboard with growth chart, favorites and undo",
+   "Console with live suggestions, pinned commands and a copyable log",
+   "Systems controls for payouts, strikes, fans, deals, face reveal, brands and the creator house",
+   "Time controls: skip to 8 PM or the weekend, game speed up to x60, pause",
+   "Events spawner for every event, including the career events",
+   "Save slots, undo for cheats, and the full Classic tools"
+  ]
+ },
+ {
   "v": "2.0.0",
+  "d": "Dec 1, 2026",
   "t": "The big update",
   "items": [
    "New app icon and logo",
-   "Remastered dev menu (tap the logo): Home dashboard with growth chart, favorites and undo, a Console with live suggestions, Systems controls for payouts, strikes, fans and deals, Time controls, an Events spawner, Save slots, and the full Classic tools",
-   "Pull down on the update screen to read the full changelog, and see what's new in the app under Settings",
-   "Create studio remake: tile layout, live preview, expected quality, kind labels on your feed",
-   "New formats: Podcast, Documentary, Review, Compilation",
+   "Pull down on the update screen to read the full changelog; the changelog is also in Settings",
+   "Create studio remake: tile layout, live preview, expected quality bar, kind labels on your feed",
+   "New formats: Podcast, Documentary, Review and Compilation",
    "More options for videos (production, script, opening), Shorts (style, on-screen text) and live streams (stream types)",
-   "Customize tab: title styles, membership names and prices, rename your team, and move your studio to a new city",
+   "Customize tab: title styles, membership names and prices, rename your team, move your studio to a new city",
    "Realism: monthly ad payouts with a $100 minimum, policy strikes, trust meter, topic pivot penalty, series fatigue",
-   "Community: AI regulars, inside jokes, polls and a fan hub at 50K subscribers",
+   "Community: AI regulars, inside jokes, polls, and a fan hub at 50K subscribers",
    "Industry: shady sponsors, account hijacks, network contracts, exclusivity deals, reaction channels, scam bots, conventions, creator house",
    "Growth: face reveal, dubbing, brand launches, custom rivals, scenario runs and retire-as-boss",
-   "AI viewers now work with OpenRouter, Groq, Mistral, DeepSeek, Together, xAI and any custom OpenAI-style service",
-   "Bug fixes: offline earnings now follow payouts and network cuts, new channels no longer keep old pending money, duplicate Latest button and wake-lock loop removed, memberships no longer double counted, daily bonus rolls over at midnight, member count in Earn matches tiers, forms in Deals no longer clear themselves"
+   "AI viewers work with OpenRouter, Groq, Mistral, DeepSeek, Together, xAI and any custom OpenAI-style service",
+   "Fixed: earnings made while the app was closed skipped the payout hold and the network cut",
+   "Fixed: a new channel (retire or scenario) kept old pending payouts and strikes",
+   "Fixed: duplicate Latest button and duplicate keep-screen-on loop in live chat",
+   "Fixed: memberships were counted twice in your income",
+   "Fixed: the daily bonus only triggered when opening the app, not at midnight while it was open",
+   "Fixed: the Members number in Earn did not match the tiers",
+   "Fixed: forms in Deals and Customize cleared themselves every few seconds"
+  ]
+ },
+ {
+  "v": "1.8",
+  "d": "Nov 28, 2026",
+  "t": "Tidier menus",
+  "items": [
+   "Career hub and Settings are grouped into categories instead of one long list"
+  ]
+ },
+ {
+  "v": "1.7",
+  "d": "Nov 25-26, 2026",
+  "t": "Safer saves and help",
+  "items": [
+   "Signed saves: edited saves, exports and cloud saves are refused, and cheated channels can't join the leaderboard",
+   "Help guide, problem report, password reset, account deletion, privacy summary and a leaderboard name filter",
+   "Fixed: old and corrupted saves now load safely",
+   "Fixed: the time-of-day theme applies at once",
+   "Fixed: series boost follows deleted videos"
+  ]
+ },
+ {
+  "v": "1.6",
+  "d": "Nov 23-24, 2026",
+  "t": "Accounts and big career update",
+  "items": [
+   "Global accounts and leaderboard (needs Supabase), records, investments, niches, energy, awards, A/B thumbnails and a time-of-day theme",
+   "Series, mods and VIP fans, membership tiers, chat commands, live events, a second channel, legacy mode and a friends leaderboard",
+   "Sponsor negotiation, creator feuds where you pick a side, staff and offices with salaries and rent",
+   "Account verification (phone and age) for live, long videos and monetization; thumbnail tests are free; merch needs monetization",
+   "Custom topics: name your own topic and pick its category"
+  ]
+ },
+ {
+  "v": "1.5",
+  "d": "Nov 20-21, 2026",
+  "t": "Career hub and real-time clock",
+  "items": [
+   "Career hub: daily goals, events, sponsors, rivals, collabs, video ideas and merch",
+   "Harder money: expenses, taxes and ad rate cuts",
+   "A real-time game clock (changeable in Settings), bigger live audiences for big channels, more people chatting",
+   "Fixed: money now always shows in the top corner",
+   "Fixed: views, subs and money flow every second on Real time and Slow clocks, so new videos no longer sit at 0 views",
+   "Fixed: Back button now closes the Career hub in one press",
+   "Fixed: Delete progress now also clears Career data"
+  ]
+ },
+ {
+  "v": "1.4",
+  "d": "Nov 18, 2026",
+  "t": "Looks, layouts and live upgrades",
+  "items": [
+   "New look settings (AMOLED, accents, text size), plus layouts: YouTube, Cards, List and Classic",
+   "Customization for videos, Shorts, lives and posts, drafts and milestone alerts",
+   "Live side stats panel with a viewer graph and subscriber count next to chat",
+   "Much bigger and faster chat on large streams; the top Super stays pinned for a minute",
+   "Back button goes between tabs, a pause button, keep screen on while live, jump to latest in chat, reset appearance",
+   "More cheat tabs, sounds, icons and a longer tutorial",
+   "Release-signed build to avoid Play Protect warnings",
+   "Fixed: live screen and viewer count issues",
+   "Fixed: Delete progress now keeps your settings",
+   "Fixed: stray text highlighting"
+  ]
+ },
+ {
+  "v": "1.3",
+  "d": "Nov 12-17, 2026",
+  "t": "Settings and Realtime",
+  "items": [
+   "New Settings tab with search and a gear button in the header",
+   "Realtime page with live subscriber and viewer counts, a YouTube-style live screen and recent subscribers",
+   "Fixed: the live chart shows people watching, hourly views show as bars, no more blue flashing counter"
+  ]
+ },
+ {
+  "v": "1.2",
+  "d": "Nov 4-7, 2026",
+  "t": "AI viewers",
+  "items": [
+   "AI chat, comments and replies (add your own key in You)",
+   "Works with Google AI Studio keys, with free-tier rate limit handling and clear error messages",
+   "Fixed: AI answers that were not a list, switching keys, thread edits, and cleanup of old AI data"
+  ]
+ },
+ {
+  "v": "1.1",
+  "d": "Nov 2-3, 2026",
+  "t": "In-app updates",
+  "items": [
+   "In-app updates: a pop-up that downloads and installs from inside the app",
+   "Live streams have no time limit",
+   "Comment filters, content search, undo delete and a daily bonus",
+   "Fixed: assorted bugs"
   ]
  },
  {
   "v": "1.0",
-  "t": "Launch builds",
+  "d": "Nov 1, 2026",
+  "t": "Launch",
   "items": [
-   "YouTube and Studio simulation with videos, Shorts, live streams and community posts",
-   "Monetization, Career hub, sponsors, staff, offices and finances",
-   "Leaderboards, cloud saves, achievements and in-app updates"
+   "YouTube and Studio simulation as an Android app with automatic builds",
+   "Live chat with more names and people that scale with viewers, and a more realistic views model",
+   "Every build is signed with the same key so updates install over old versions",
+   "Fixed: losing-subs bug, no members without monetization"
   ]
  }
 ]
