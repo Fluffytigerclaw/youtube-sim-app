@@ -124,7 +124,7 @@ public class ApkInstaller extends Plugin {
 JAVAEOF
 sed -i 's#</manifest>#    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n</manifest>#' "$M"
 RUN="${GITHUB_RUN_NUMBER:-1}"
-sed -i "s/versionCode 1/versionCode ${RUN}/; s/versionName \"1.0\"/versionName \"1.0.${RUN}\"/" android/app/build.gradle
+sed -i "s/versionCode 1/versionCode ${RUN}/; s/versionName \"1.0\"/versionName \"2.0.0\"/" android/app/build.gradle
 python3 - <<'PY'
 p='android/app/build.gradle'
 s=open(p).read()

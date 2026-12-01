@@ -29,7 +29,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           cp android/app/build/outputs/apk/release/app-release.apk YouTube-Sim.apk
-          gh release create "v1.0.${{ github.run_number }}" YouTube-Sim.apk --title "YouTube Sim build ${{ github.run_number }}" --notes "Release APK built from commit ${{ github.sha }}. Install it on your phone and allow installs from your browser or file manager."
+          gh release create "v2.0.${{ github.run_number }}" YouTube-Sim.apk --title "YouTube Sim build ${{ github.run_number }}" --notes "Release APK built from commit ${{ github.sha }}. Install it on your phone and allow installs from your browser or file manager."
       - name: Publish update feed (public updates repo)
         if: success()
         env:
@@ -44,11 +44,11 @@ jobs:
           cp android/app/build/outputs/apk/release/app-release.apk /tmp/YouTube-Sim.apk
           SIZE=$(stat -c%s /tmp/YouTube-Sim.apk)
           SHA=$(sha256sum /tmp/YouTube-Sim.apk | cut -d' ' -f1)
-          NOTES=$(printf '%s' "$COMMIT_MSG" | head -n1)
+          NOTES=$(jq -r '"Version "+.[0].v+": "+.[0].t' "$GITHUB_WORKSPACE/changelog.json")
           rm -rf /tmp/upd && mkdir /tmp/upd && cd /tmp/upd
           git init -q -b main
           cp /tmp/YouTube-Sim.apk .
-          jq -n --argjson vc "$RUN_NO" --arg vn "1.0.$RUN_NO" --arg url "https://raw.githubusercontent.com/Fluffytigerclaw/youtube-sim-updates/main/YouTube-Sim.apk?v=$RUN_NO" --argjson size "$SIZE" --arg sha "$SHA" --arg notes "$NOTES" '{versionCode:$vc,versionName:$vn,url:$url,size:$size,sha256:$sha,notes:$notes}' > latest.json
+          jq -n --argjson vc "$RUN_NO" --arg vn "2.0.0" --arg url "https://raw.githubusercontent.com/Fluffytigerclaw/youtube-sim-updates/main/YouTube-Sim.apk?v=$RUN_NO" --slurpfile cl "$GITHUB_WORKSPACE/changelog.json" --argjson size "$SIZE" --arg sha "$SHA" --arg notes "$NOTES" '{versionCode:$vc,versionName:$vn,url:$url,size:$size,sha256:$sha,notes:$notes,changelog:$cl[0]}' > latest.json
           printf '# YouTube Sim updates\n\nThis repo only holds the latest APK and latest.json for the in-app updater.\n' > README.md
           git config user.name "youtube-sim-ci"
           git config user.email "ci@users.noreply.github.com"

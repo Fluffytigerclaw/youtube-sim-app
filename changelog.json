@@ -1,0 +1,29 @@
+[
+ {
+  "v": "2.0.0",
+  "t": "The big update",
+  "items": [
+   "New app icon and logo",
+   "Pull down on the update screen to read the full changelog, and see what's new in the app under Settings",
+   "Create studio remake: tile layout, live preview, expected quality, kind labels on your feed",
+   "New formats: Podcast, Documentary, Review, Compilation",
+   "More options for videos (production, script, opening), Shorts (style, on-screen text) and live streams (stream types)",
+   "Customize tab: title styles, membership names and prices, rename your team, and move your studio to a new city",
+   "Realism: monthly ad payouts with a $100 minimum, policy strikes, trust meter, topic pivot penalty, series fatigue",
+   "Community: AI regulars, inside jokes, polls and a fan hub at 50K subscribers",
+   "Industry: shady sponsors, account hijacks, network contracts, exclusivity deals, reaction channels, scam bots, conventions, creator house",
+   "Growth: face reveal, dubbing, brand launches, custom rivals, scenario runs and retire-as-boss",
+   "AI viewers now work with OpenRouter, Groq, Mistral, DeepSeek, Together, xAI and any custom OpenAI-style service",
+   "Bug fixes: offline earnings now follow payouts and network cuts, new channels no longer keep old pending money, duplicate Latest button and wake-lock loop removed, memberships no longer double counted, daily bonus rolls over at midnight, member count in Earn matches tiers, forms in Deals no longer clear themselves"
+  ]
+ },
+ {
+  "v": "1.0",
+  "t": "Launch builds",
+  "items": [
+   "YouTube and Studio simulation with videos, Shorts, live streams and community posts",
+   "Monetization, Career hub, sponsors, staff, offices and finances",
+   "Leaderboards, cloud saves, achievements and in-app updates"
+  ]
+ }
+]

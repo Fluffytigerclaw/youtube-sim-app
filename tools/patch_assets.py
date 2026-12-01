@@ -16,5 +16,5 @@ for d in glob.glob("resources/res/*"):
         shutil.copy(f, dst)
 os.makedirs(RES + "/values", exist_ok=True)
 open(RES + "/values/ic_launcher_background.xml", "w").write(
-    '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#E62117</color>\n</resources>\n')
+    '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#D01A14</color>\n</resources>\n')
 print("assets patched")
