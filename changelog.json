@@ -1,5 +1,20 @@
 [
  {
+  "v": "2.0.9",
+  "d": "Dec 1, 2026",
+  "t": "Animations and settings",
+  "items": [
+   "Pages now rise in with a staggered animation when you switch tabs (choose Rise, Fade, Slide or None)",
+   "Confetti bursts when you unlock honors, earn award bonuses, finish tutorial chapters or goals, hit streak days and more",
+   "Your balance flashes green when you earn money and red when you spend it",
+   "Buttons, chips and cards shrink slightly when pressed, and progress bars fill smoothly",
+   "The flame in your streak flickers, and short messages slide in",
+   "New Animations and display section in Settings: animation level (Full, Reduced, Off), page transitions, confetti, money flash, button press effect, compact layout, pop-up position (Bottom, Middle, Top), pop-up time (Short, Normal, Long) and a switch for the streak in the top bar",
+   "If your phone has reduced motion turned on, the app starts with Reduced animations",
+   "Fixed: short messages disappeared too quickly to read long ones; their time can now be changed"
+  ]
+ },
+ {
   "v": "2.0.8",
   "d": "Dec 1, 2026",
   "t": "Awards, streak and cleanup",
