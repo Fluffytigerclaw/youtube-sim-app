@@ -1,5 +1,20 @@
 [
  {
+  "v": "2.0.8",
+  "d": "Dec 1, 2026",
+  "t": "Awards, streak and cleanup",
+  "items": [
+   "Play Buttons redone with a metallic look: bronze, silver and gold gradients, a shimmering diamond, a ruby Custom Play Button at 10M subscribers and an animated Red Diamond at 100M",
+   "Locked awards show a progress bar and how many subscribers you still need",
+   "Award bonuses: Silver pays $1,000, Gold $5,000, Diamond $25,000, Custom $100,000 and Red Diamond $500,000",
+   "Your play streak now shows in the top bar next to the title, so you always see it",
+   "You page: lifetime stats now include your current and best streak, honors unlocked, prestige points and Hall of Fame channels",
+   "Prestige now rewards the same Today's goals shown on Home (cash and a prestige point for finishing all three, on top of the views boost)",
+   "Fixed: two separate daily goal systems (Home goals and Prestige challenges) asked for the same things; they are now one",
+   "Fixed: Diamond Play Button was the last award, with nothing to work toward after 1,000,000 subscribers"
+  ]
+ },
+ {
   "v": "2.0.7",
   "d": "Dec 1, 2026",
   "t": "Play streak and Dev menu 3",
