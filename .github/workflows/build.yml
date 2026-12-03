@@ -29,7 +29,25 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           cp android/app/build/outputs/apk/release/app-release.apk YouTube-Sim.apk
-          gh release create "v2.0.${{ github.run_number }}" YouTube-Sim.apk --title "YouTube Sim build ${{ github.run_number }}" --notes "Release APK built from commit ${{ github.sha }}. Install it on your phone and allow installs from your browser or file manager."
+          VN=$(jq -r '.[0].v' changelog.json)
+          SIZE=$(du -h YouTube-Sim.apk | cut -f1)
+          SUM=$(sha256sum YouTube-Sim.apk | cut -d' ' -f1)
+          {
+            python3 tools/changelog_md.py latest
+            echo "---"
+            echo "**Install:** download \`YouTube-Sim.apk\` below, open it on your Android phone and allow installs from your browser or file manager. Builds are signed with the same key, so this updates an older install and keeps your save. The app also checks for updates by itself."
+            echo
+            echo "| | |"
+            echo "|---|---|"
+            echo "| Version | $VN |"
+            echo "| Build | ${{ github.run_number }} |"
+            echo "| Commit | \`${GITHUB_SHA::7}\` |"
+            echo "| Size | $SIZE |"
+            echo "| SHA-256 | \`$SUM\` |"
+            echo
+            echo "Full history: [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/main/CHANGELOG.md)"
+          } > /tmp/notes.md
+          gh release create "v${VN}-build${{ github.run_number }}" YouTube-Sim.apk --title "YouTube Sim $VN (build ${{ github.run_number }})" --notes-file /tmp/notes.md
       - name: Publish update feed (public updates repo)
         if: success()
         env:
