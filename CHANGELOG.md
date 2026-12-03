@@ -2,6 +2,22 @@
 
 Every version of YouTube Sim, newest first. The same list is inside the app under Settings, Changelog.
 
+## 2.1.0 - Skills, arcade and races (Dec 2, 2026)
+
+**Changes**
+
+- Skills: earn skill XP from every upload and spend points on Editing (video quality), Thumbnails (click-through rate), Marketing (views) and Business (sponsor pay), up to level 10 each
+- Arcade: Edit Rush, a five-cut timing game that boosts the quality of your next video by up to +8, and a Creator Quiz that pays cash and skill XP. Both have daily limits
+- Weekly rival races: every 7 game days you race a rival to gain subscribers. Win for cash and a prestige point
+- 11 new career events: fan art contests, copyright claims, burnout, a studio flood, becoming a meme, charity requests, tax audits, sponsor scandals, award nominations, platform glitches and an intense fan
+- 7 new honors for skills, the arcade and races
+- GitHub: a full README, a generated CHANGELOG.md, richer release notes (changes, fixes, size, checksum and install steps), and a repository description and topics
+
+**Fixes**
+
+- the Fans tab showed the default membership tier names and prices instead of the ones you set in Customize
+- release notes on GitHub were a single generic line; they now list what changed in that version
+
 ## 2.0.9 - Animations and settings (Dec 1, 2026)
 
 **Changes**
