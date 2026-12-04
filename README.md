@@ -25,7 +25,7 @@ The app checks for updates on its own (when you open it, every 45 seconds while 
 | Community | AI viewers (chat and comments), regulars who become superfans or haters, inside jokes, polls, a fan hub |
 | Risk and realism | Policy strikes, trust meter, shady sponsors, network contracts, exclusivity deals, hijacks, scam bots, shadowbans, topic pivot penalty, series fatigue |
 | Progress | 50+ honors with tiers and rewards, Play Button awards up to Red Diamond, play streak, skills, daily goals, weekly rival races, prestige and Hall of Fame |
-| Extras | Arcade mini games, many career events, scenarios (Shorts only, 100K in 30 days, Redemption arc), retire as final boss |
+| Extras | Arcade mini games, seasonal events that follow the real calendar, studio decor, many career events, scenarios (Shorts only, 100K in 30 days, Redemption arc), retire as final boss |
 | Tools | Tutorial with 7 chapters, dev menu (tap the logo), animation and display settings, cloud saves and a leaderboard (optional) |
 
 ## AI viewers

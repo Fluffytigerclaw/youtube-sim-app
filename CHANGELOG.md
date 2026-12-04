@@ -2,6 +2,15 @@
 
 Every version of YouTube Sim, newest first. The same list is inside the app under Settings, Changelog.
 
+## 2.2.0 - Seasons and studio decor (Dec 2, 2026)
+
+**Changes**
+
+- Seasonal events that follow the real calendar (Winter Festival, Spooky Season, Summer Fest, Creator Love Week, and a monthly challenge the rest of the year). Every video or Short earns tokens, and milestones pay cash, a prestige point, a views boost and a big cash prize. Career, More, Season
+- Studio decor: 10 items to buy for your studio, from a desk plant to a golden frame, each with a small permanent bonus to quality, click-through rate, views or sponsor pay. A new cash sink for later in the game. Career, More, Decor
+- 3 new honors for decorating your studio and claiming seasonal rewards
+- Tested with about 8,000 random taps in a real browser engine: no game errors found
+
 ## 2.1.2 - Logo check (Dec 2, 2026)
 
 **Changes**
