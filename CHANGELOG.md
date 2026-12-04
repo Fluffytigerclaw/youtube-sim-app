@@ -2,6 +2,18 @@
 
 Every version of YouTube Sim, newest first. The same list is inside the app under Settings, Changelog.
 
+## 2.1.2 - Logo check (Dec 2, 2026)
+
+**Changes**
+
+- Your play streak now shows as a small orange line under the app title, so the logo and the title stay clean
+- The streak line hides itself if you turn it off in Settings, Animations and display
+
+**Fixes**
+
+- the streak badge from 2.1.1 sat on top of the app logo and covered part of it
+- the round launcher icon cut off the right edge of the gold bars. The content is now centered inside the circle
+
 ## 2.1.1 - Fixes (Dec 2, 2026)
 
 **Changes**

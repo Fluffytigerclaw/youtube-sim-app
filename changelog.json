@@ -1,5 +1,16 @@
 [
  {
+  "v": "2.1.2",
+  "d": "Dec 2, 2026",
+  "t": "Logo check",
+  "items": [
+   "Your play streak now shows as a small orange line under the app title, so the logo and the title stay clean",
+   "Fixed: the streak badge from 2.1.1 sat on top of the app logo and covered part of it",
+   "Fixed: the round launcher icon cut off the right edge of the gold bars. The content is now centered inside the circle",
+   "The streak line hides itself if you turn it off in Settings, Animations and display"
+  ]
+ },
+ {
   "v": "2.1.1",
   "d": "Dec 2, 2026",
   "t": "Fixes",
