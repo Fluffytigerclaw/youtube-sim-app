@@ -2,6 +2,19 @@
 
 Every version of YouTube Sim, newest first. The same list is inside the app under Settings, Changelog.
 
+## 2.1.1 - Fixes (Dec 2, 2026)
+
+**Changes**
+
+- Your play streak is now a small flame badge on the app logo instead of a chip that squeezed the title down to "YouTube ..."
+- The achievements button is now called Honors, to match the Honors page
+
+**Fixes**
+
+- the play symbol on the Creator, Silver, Gold and Diamond awards was almost invisible (dark on dark). It is now white, and dark red on the Custom and Red Diamond awards
+- the streak chip made the app title truncate on narrow phones
+- spawning a career event from the dev menu crashed when the game had no videos yet. It now says what is missing
+
 ## 2.1.0 - Skills, arcade and races (Dec 2, 2026)
 
 **Changes**
