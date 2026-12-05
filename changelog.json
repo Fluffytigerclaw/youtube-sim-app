@@ -1,5 +1,18 @@
 [
  {
+  "v": "2.3.0",
+  "d": "Dec 2, 2026",
+  "t": "Better creating",
+  "items": [
+   "Videos: a Boosters checklist (chapters, description and tags, pinned comment, end screen). Chapters and tags raise quality or click-through rate but add an hour before your next upload, so you choose what is worth it",
+   "Videos: Quick, Balanced and Polished presets that set effort, production, script, opening and boosters in one tap",
+   "Videos: a quality breakdown that shows where your expected quality comes from (equipment, format, effort, production, script, opening, staff, skills, decor, arcade bonus and boosters) and the total with everything",
+   "Shorts: boosters for hashtags (+1 quality), a looping ending (+1.5 quality and better retention) and replying to a fan comment (+2 quality)",
+   "Lives: boosters to announce the stream ($50, +12% starting viewers), invite a guest ($150, +20% viewers and more hype) and start with a giveaway ($200, more hype and a subscriber burst). They are used up when you go live",
+   "Your effort choice is now remembered when you reopen the app"
+  ]
+ },
+ {
   "v": "2.2.0",
   "d": "Dec 2, 2026",
   "t": "Seasons and studio decor",
