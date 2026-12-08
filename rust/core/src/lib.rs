@@ -1,0 +1,6 @@
+//! YouTube Sim core: pure game logic, no UI. Ported from www/index.html (v2.3.0).
+pub mod data;
+pub mod rng;
+pub mod sim;
+pub mod state;
+pub use state::{Fmt, State, Video};
