@@ -1,6 +1,6 @@
 use slint::{Color, ComponentHandle, ModelRc, SharedString, Timer, TimerMode, VecModel};
 use std::{cell::{Cell, RefCell}, panic::{catch_unwind, AssertUnwindSafe}, path::PathBuf, rc::Rc, sync::atomic::{AtomicBool, Ordering}, time::{Duration, SystemTime, UNIX_EPOCH}};
-use ytsim_core::{data::*, meta, save, sim, Fmt, State};
+use ytsim_core::{data::*, extra, meta, save, sim, Fmt, State};
 
 slint::include_modules!();
 mod bridge;
@@ -19,6 +19,13 @@ fn n(x: f64) -> String {
     if FULL.load(Ordering::Relaxed) { return commas(x.max(0.) as u64); }
     if x >= 1e9 { format!("{:.2}B", x / 1e9) } else if x >= 1e6 { format!("{:.2}M", x / 1e6) } else if x >= 1e4 { format!("{:.1}K", x / 1e3) } else { commas(x.max(0.) as u64) }
 }
+fn ymd(secs: u64) -> (i32, u32) {
+    let z = (secs / 86400) as i64 + 719_468; let era = z.div_euclid(146_097); let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365; let y = yoe + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100); let mp = (5 * doy + 2) / 153; let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    ((y + (m <= 2) as i64) as i32, m as u32)
+}
+fn strs(v: Vec<String>) -> ModelRc<SharedString> { ModelRc::new(VecModel::from(v.into_iter().map(SharedString::from).collect::<Vec<_>>())) }
 fn money(x: f64) -> String { if x.abs() >= 10_000. && !FULL.load(Ordering::Relaxed) { n(x) } else { format!("{:.2}", x) } }
 fn item(title: impl Into<SharedString>, sub: impl Into<SharedString>) -> Item { Item { title: title.into(), sub: sub.into(), ..Default::default() } }
 fn model(v: Vec<Item>) -> ModelRc<Item> { ModelRc::new(VecModel::from(v)) }
@@ -67,9 +74,36 @@ fn refresh(ui: &App, a: &App_) {
     ui.set_rate(s.rate as i32); ui.set_status(a.status.clone().into());
     ui.set_version(format!("Version {} (build {})", bridge::version_name(), bridge::version_code()).into());
     ui.set_menu_ver(format!("Version {}", bridge::version_name()).into());
-    ui.set_quality(format!("{:.0} / 100", sim::expected_quality(s, FMTS[a.fmt])).into());
-    let cd = sim::cooldown(s, a.fmt == 0);
-    ui.set_cooldown(if cd > 0 { format!("Next upload of this kind in {cd} game hours") } else { "Ready to upload".into() }.into());
+    let o = &s.opts; let mode = o.mode.min(2);
+    ui.set_mode(mode as i32); ui.set_vfmt(o.vfmt as i32); ui.set_style(o.style as i32); ui.set_script(o.script as i32); ui.set_hook(o.hook as i32); ui.set_effort(s.effort as i32);
+    ui.set_sstyle(o.sstyle as i32); ui.set_stext(o.stext as i32); ui.set_ltype(o.ltype as i32); ui.set_ldur(o.ldur as i32);
+    ui.set_boost_items(model(extra::BOOSTERS.iter().enumerate().map(|(i, (t, d))| Item { title: (*t).into(), sub: (*d).into(), flag: o.boost[i], ..Default::default() }).collect()));
+    ui.set_sboost_items(model(extra::SHORT_BOOST.iter().enumerate().map(|(i, (t, d))| Item { title: (*t).into(), sub: (*d).into(), flag: o.sboost[i], ..Default::default() }).collect()));
+    ui.set_lboost_items(model(extra::LIVE_BOOST.iter().enumerate().map(|(i, (t, d, c))| Item { title: (*t).into(), sub: format!("{d} · ${c}").into(), flag: o.lboost[i], ..Default::default() }).collect()));
+    ui.set_quality(format!("{:.0} / 100", extra::expected_quality_mode(s, mode)).into());
+    ui.set_breakdown(model(extra::quality_parts(s, mode).into_iter().filter(|p| p.1.abs() > 0.001).map(|p| item(p.0, format!("{:+.1}", p.1))).collect()));
+    let cd = if mode == 2 { extra::live_cooldown(s) } else { sim::cooldown(s, mode == 1) };
+    ui.set_cooldown(if cd > 0 { format!("Next one of this kind in {cd} game hours") } else if mode == 2 && s.subs < 50 { "Live unlocks at 50 subscribers".into() } else { "Ready".into() }.into());
+    if let Some(l) = &s.live {
+        ui.set_live_on(true); ui.set_live_title(l.title.clone().into());
+        ui.set_live_time(format!("{}:{:02} of {} min", l.el / 60, l.el % 60, l.dur / 60).into());
+        ui.set_live_viewers(n(l.ccv).into()); ui.set_live_peak(n(l.pk as f64).into()); ui.set_live_subs(n(l.subs).into()); ui.set_live_rev(format!("${:.0}", l.rev).into()); ui.set_live_hype(format!("{:.2}x", l.hype).into());
+        ui.set_chat(model(l.msgs.iter().rev().take(25).rev().map(|m| Item { title: m.0.clone().into(), sub: m.1.clone().into(), flag: m.2 > 0., ..Default::default() }).collect()));
+    } else { ui.set_live_on(false); }
+    ui.set_skill_points(format!("{} skill points to spend. You earn one for every 60 XP; XP comes from uploads and streams. ({} XP so far)", s.skl.sp, s.skl.xp).into());
+    ui.set_skills(model(extra::SKILLS.iter().enumerate().map(|(i, (t, d))| { let lv = s.skl.lv[i]; Item { title: format!("{t}  ·  level {lv}").into(), sub: (*d).into(), frac: lv as f32 / extra::SKILL_MAX as f32,
+        flag: lv >= extra::SKILL_MAX, tag: if lv >= extra::SKILL_MAX { "Max".into() } else { "Level up".into() }, ..Default::default() } }).collect()));
+    ui.set_decor(model(extra::DECOR.iter().enumerate().map(|(i, (t, c, d))| Item { title: (*t).into(), sub: (*d).into(), flag: s.decor[i], tag: if s.decor[i] { "Owned".into() } else { format!("${}", n(*c)).into() }, ..Default::default() }).collect()));
+    { let (yy, mm) = ymd(now()); let (_, sname, tk) = extra::season_of(mm, yy);
+      ui.set_season_title(sname.into());
+      ui.set_season_sub(format!("Every video, Short or stream gives you a token. You have {} {tk}. The event follows the real calendar.", s.season.tokens).into());
+      ui.set_season_tiers(model(extra::SEASON_TIERS.iter().enumerate().map(|(i, (need, cash))| { let got = s.season.claimed & (1 << i) != 0;
+          Item { title: format!("{need} {tk}").into(), sub: if got { "Claimed".to_string() } else { format!("Reward ${} · {}/{}", n(*cash), s.season.tokens.min(*need), need) }.into(), flag: got,
+              tag: if !got && s.season.tokens >= *need { "Claim".into() } else { "".into() }, ..Default::default() } }).collect())); }
+    ui.set_race(match &s.race { Some(c) => { let gain = s.subs.saturating_sub(c.base); let left = (c.d0 + 7).saturating_sub(s.t / 24);
+            Item { title: format!("Race against {}", c.rv).into(), sub: format!("Gain {} subscribers in 7 game days. You have {} so far. {left} days left.", n(c.tgt as f64), n(gain as f64)).into(), frac: (gain as f64 / c.tgt as f64) as f32, ..Default::default() } }
+        None => item("No race yet", "Upload a video and a race against a rival starts. Each race lasts 7 game days.") });
+    ui.set_race_rec(format!("Record: {} wins from {} races · {} prestige points", s.race_w, s.race_n, s.pp).into());
     ui.set_fmt(a.fmt as i32); ui.set_topic(a.topic as i32);
 
     ui.set_videos(model(s.vids.iter().take(25).map(|v| {
@@ -136,6 +170,7 @@ fn start_game(a: &mut App_, ui: &App, slot: usize, mut st: State) {
     let h = meta::away(&mut st, now());
     a.st = st; a.slot = slot; a.set.last_slot = slot; a.store.save_settings(&a.set); a.snapshot = Some(a.st.clone());
     if let Some(m) = meta::login(&mut a.st, now() / 86400) { say(a, m); } else if h > 0 { say(a, format!("While you were away: {h} game hours passed")); }
+    { let (yy, mm) = ymd(now()); extra::season_sync(&mut a.st, mm, yy); }
     a.slot_msg.clear(); do_save(a); ui.set_page(0); ui.set_screen(1);
 }
 
@@ -156,6 +191,11 @@ pub fn run(dir: PathBuf) {
     ui.set_formats(ModelRc::new(VecModel::from(FORMATS.iter().map(|f| SharedString::from(f.0)).collect::<Vec<_>>())));
     ui.set_topics(ModelRc::new(VecModel::from(TOPICS.iter().map(|t| SharedString::from(*t)).collect::<Vec<_>>())));
     ui.set_rates(ModelRc::new(VecModel::from(meta::RATES.iter().map(|r| SharedString::from(r.0)).collect::<Vec<_>>())));
+    ui.set_styles(strs(extra::STYLES.iter().map(|x| x.0.to_string()).collect())); ui.set_scripts(strs(extra::SCRIPTS.iter().map(|x| x.0.to_string()).collect()));
+    ui.set_hooks(strs(extra::HOOKS.iter().map(|x| x.0.to_string()).collect())); ui.set_efforts(strs(extra::EFFORTS.iter().map(|x| x.0.to_string()).collect()));
+    ui.set_vfmts(strs(vec!["Vlog".into(), "Tutorial".into(), "Gaming".into()])); ui.set_sstyles(strs(extra::SHORT_STYLES.iter().map(|x| x.0.to_string()).collect()));
+    ui.set_stexts(strs(extra::SHORT_TEXT.iter().map(|x| x.0.to_string()).collect())); ui.set_ltypes(strs(extra::LIVE_TYPES.iter().map(|x| x.0.to_string()).collect()));
+    ui.set_ldurs(strs(extra::LIVE_MINUTES.iter().map(|m| format!("{m} min")).collect())); ui.set_presets(strs(vec!["Quick".into(), "Balanced".into(), "Polished".into()]));
     ui.set_accents(ModelRc::new(VecModel::from(ACCENTS.iter().map(|x| SharedString::from(x.0)).collect::<Vec<_>>())));
     let app = Rc::new(RefCell::new(a));
     refresh(&ui, &app.borrow());
@@ -186,12 +226,19 @@ pub fn run(dir: PathBuf) {
     cb!(on_slot_delete, |a, ui, i| { let i = i as usize; let t = now();
         if matches!(a.pending, Some(('d', s, until)) if s == i && until > t) { a.store.delete(i); a.pending = None; a.slot_msg = format!("Slot {i} deleted"); if a.set.last_slot == i { a.set.last_slot = 0; a.store.save_settings(&a.set); } if a.slot == i { a.slot = 0; } }
         else { a.pending = Some(('d', i, t + 6)); a.slot_msg = format!("Tap the bin again to delete slot {i} for good"); } });
-    cb!(on_upload, |a, ui, f, t, title| { let th = (a.st.vids.len() * 7) % NTH; let r = sim::upload(&mut a.st, FMTS[f as usize % 4], t as usize, title.as_str(), th);
+    cb!(on_upload, |a, ui, _f, t, title| { let th = (a.st.vids.len() * 7) % NTH; let fm = if a.st.opts.mode == 1 { Fmt::Short } else { a.st.opts.video_fmt() }; let r = sim::upload(&mut a.st, fm, t as usize, title.as_str(), th);
         match r { Ok(id) => { let q = a.st.vids.iter().find(|v| v.id == id).map(|v| v.q).unwrap_or(0.); say(a, if q > 70. { "Great video uploaded!" } else if q > 40. { "Video uploaded!" } else { "Uploaded... meh quality" }); }
             Err(e) => say(a, e) } do_save(a); });
     cb!(on_act, |a, ui, sec, i| { let r = match sec { 0 => sim::buy_upgrade(&mut a.st, i as usize), 1 => meta::hire(&mut a.st, i as usize),
+        3 => extra::buy_skill(&mut a.st, i as usize), 4 => extra::buy_decor(&mut a.st, i as usize),
+        5 => extra::season_claim(&mut a.st, i as usize).map(|c| { a.st.note(format!("Season reward claimed: ${c:.0}")); }),
         _ => if sim::apply_monetization(&mut a.st) { a.st.note("You applied for monetization"); Ok(()) } else { Err("Not eligible yet".into()) } };
         match r { Err(e) => say(a, e), Ok(()) => say(a, "Done") } do_save(a); });
+    cb!(on_opt, |a, ui, k, v| { let v = v as usize; let o = &mut a.st.opts; match k { 0 => o.mode = v % 3, 1 => o.vfmt = v % 3, 2 => o.style = v % 4, 3 => o.script = v % 3, 4 => o.hook = v % 3, 5 => a.st.effort = v % 3,
+        6 => o.sstyle = v % 4, 7 => o.stext = v % 3, 8 => o.ltype = v % 5, 9 => o.ldur = v % 4, 10 => extra::preset(&mut a.st, v), 11 => o.boost[v % 4] = !o.boost[v % 4],
+        12 => o.sboost[v % 3] = !o.sboost[v % 3], 13 => o.lboost[v % 3] = !o.lboost[v % 3], _ => {} } });
+    cb!(on_go_live, |a, ui, t, title| { match extra::start_live(&mut a.st, t as usize, title.as_str()) { Ok(()) => { say(a, "You are live!"); ui.set_page(1); } Err(e) => say(a, e) } do_save(a); });
+    cb!(on_live_act, |a, ui, k| { if k == 3 { extra::end_live(&mut a.st); say(a, "Stream ended"); do_save(a); } else if let Err(e) = extra::live_act(&mut a.st, k as usize) { say(a, e); } });
     cb!(on_pick, |a, ui, k, i| { if k == 0 { a.fmt = i as usize % 4 } else { a.topic = i as usize % 12 } });
     cb!(on_set_rate, |a, ui, i| { a.st.rate = i as usize % 4; });
     cb!(on_rename, |a, ui, name| { let t = name.trim(); if !t.is_empty() { a.st.ch = t.chars().take(30).collect(); say(a, "Channel renamed"); do_save(a); } });
@@ -209,7 +256,7 @@ pub fn run(dir: PathBuf) {
 
     // game clock, autosave, updater polling
     let timer = Timer::default();
-    { let (app, w) = (app.clone(), w.clone()); let acc = Cell::new(0.0f64); let beat = Cell::new(0u32);
+    { let (app, w) = (app.clone(), w.clone()); let acc = Cell::new(0.0f64); let beat = Cell::new(0u32); let lacc = Cell::new(0.0f64);
       timer.start(TimerMode::Repeated, Duration::from_millis(400), move || {
         let ui = w.unwrap(); let mut a = app.borrow_mut(); let t = now();
         let mut ticks = 0;
@@ -221,6 +268,14 @@ pub fn run(dir: PathBuf) {
                 if !ok { // fail-safe: go back to the last good snapshot and repair it
                     if let Some(s) = a.snapshot.clone() { a.st = s; } save::repair(&mut a.st); a.st.note("The game hit an error and went back to your last save"); break; }
             }
+            if a.st.live.is_some() {
+                lacc.set(lacc.get() + 0.4);
+                while lacc.get() >= 1. { lacc.set(lacc.get() - 1.);
+                    let alive = catch_unwind(AssertUnwindSafe(|| extra::live_tick(&mut a.st))).unwrap_or(false);
+                    if !alive { if a.st.live.is_some() { extra::end_live(&mut a.st); } say(&mut a, "Stream ended"); do_save(&mut a); break; } }
+                ticks += 1;
+            }
+            if beat.get() % 75 == 0 { let (yy, mm) = ymd(t); extra::season_sync(&mut a.st, mm, yy); }
             if t >= a.last_save + a.set.autosave_secs() { do_save(&mut a); }
         }
         let changed = a.up.poll(ui.get_screen() == 1);

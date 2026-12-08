@@ -42,6 +42,13 @@ pub const HONORS: &[Honor] = &[
     ("lib100", "Prolific", "Have 100 videos", |s| s.vids.len() >= 100),
     ("hit", "Banger", "A video with 50,000 views", |s| s.vids.iter().any(|v| v.views >= 50_000)),
     ("streak7", "Regular", "7 day login streak", |s| s.streak >= 7),
+    ("live", "Going live", "Finish a live stream", |s| s.vids.iter().any(|v| v.live)),
+    ("pk100", "Packed chat", "Reach 100 live viewers", |s| s.vids.iter().any(|v| v.pk >= 100)),
+    ("super50", "Supported", "Receive $50 in Super Chats", |s| s.supers >= 50.),
+    ("decor", "Interior designer", "Buy 5 studio decor items", |s| s.decor.iter().filter(|b| **b).count() >= 5),
+    ("skill", "Quick learner", "Reach level 5 in any skill", |s| s.skl.lv.iter().any(|l| *l >= 5)),
+    ("race", "Race winner", "Win a weekly rival race", |s| s.race_w >= 1),
+    ("season", "Seasonal", "Claim a seasonal reward", |s| s.season.claimed != 0),
     ("top", "Number one", "Rank #1 among creators", |s| rank(s) == 1 && s.subs > 1_000),
 ];
 
@@ -84,9 +91,10 @@ pub fn hourly(s: &mut State) {
             0 => { let tp = (s.rng.u() * 12.) as usize % 12; s.trend = Some((tp, s.t + 72)); s.note(format!("{} is trending. Make one now for +50% views", TOPICS[tp])); }
             1 => { let m = s.rng.r(1.25, 1.6); s.alg = Some((m, s.t + 48)); s.note("The algorithm is favoring your channel for 2 days"); }
             2 => { let bonus = (s.subs as f64 * s.rng.r(0.01, 0.04)).ceil() + 5.; s.subs += bonus as u64; s.note(format!("A creator collab sent you {} subscribers", bonus as u64)); }
-            _ => { let pay = (50. + s.subs as f64 * 0.02).min(5_000.); s.cash += pay; s.total_earned += pay; s.note(format!("Sponsor deal paid ${:.0}", pay)); }
+            _ => { let pay = ((50. + s.subs as f64 * 0.02).min(5_000.) * crate::extra::sponsor_mult(s)).round(); s.cash += pay; s.total_earned += pay; s.note(format!("Sponsor deal paid ${:.0}", pay)); }
         }
     }
+    if s.t % 24 == 0 { crate::extra::race_daily(s); }
     // honors every 5 hours
     if s.t % 5 == 0 {
         for h in HONORS { if !s.honors.iter().any(|x| x == h.0) && (h.3)(s) { s.honors.push(h.0.into()); let m = format!("Honor unlocked: {}", h.1); s.note(m); s.cash += 25.; } }
