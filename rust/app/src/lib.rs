@@ -85,7 +85,7 @@ pub fn run(dir: PathBuf) {
 
     macro_rules! cb { ($reg:ident, |$a:ident, $($p:ident),*| $body:block) => {{ let (app, w) = (app.clone(), w.clone());
         ui.$reg(move |$($p),*| { let ui = w.unwrap(); { let $a = &mut *app.borrow_mut(); $body } refresh(&ui, &app.borrow()); }); }}; }
-    cb!(on_upload, |a, f, t, title| { let r = sim::upload(&mut a.st, FMTS[f as usize % 4], t as usize, title.as_str(), (a.st.vids.len() * 7) % NTH);
+    cb!(on_upload, |a, f, t, title| { let th = (a.st.vids.len() * 7) % NTH; let r = sim::upload(&mut a.st, FMTS[f as usize % 4], t as usize, title.as_str(), th);
         match r { Ok(id) => { let q = a.st.vids.iter().find(|v| v.id == id).map(|v| v.q).unwrap_or(0.); say(a, if q > 70. { "Great video uploaded!" } else if q > 40. { "Video uploaded!" } else { "Uploaded... meh quality" }); }
             Err(e) => say(a, e) } save(a); });
     cb!(on_act, |a, sec, i| { let r = match sec { 0 => sim::buy_upgrade(&mut a.st, i as usize), 1 => meta::hire(&mut a.st, i as usize),
