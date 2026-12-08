@@ -2,7 +2,7 @@
 //! checksum check, retries, download size, and a separate feed branch for the Rust build.
 use crate::bridge;
 
-pub const FEED: &str = "https://raw.githubusercontent.com/Fluffytigerclaw/youtube-sim-updates/rust/";
+pub const FEED: &str = "https://raw.githubusercontent.com/Fluffytigerclaw/youtube-sim-updates/main/";
 
 #[derive(Clone, Default)]
 pub struct Info { pub code: i32, pub name: String, pub url: String, pub sha: String, pub notes: String, pub size: i64, pub versions: Vec<Ver> }

@@ -3,7 +3,7 @@ on:
   push: { branches: [rust-rewrite] }
   workflow_dispatch:
     inputs:
-      publish: { description: "Publish to the in-app update feed (rust branch)", type: boolean, default: false }
+      publish: { description: "Publish to the in-app update feed", type: boolean, default: false }
 permissions: { contents: read, issues: write }
 jobs:
   apk:
@@ -15,7 +15,7 @@ jobs:
         id: ver
         run: |
           MM=$(cat rust/version.txt)
-          curl -fsL "https://raw.githubusercontent.com/Fluffytigerclaw/youtube-sim-updates/rust/latest.json?t=$RANDOM" -o prev.json || echo '{}' > prev.json
+          curl -fsL "https://raw.githubusercontent.com/Fluffytigerclaw/youtube-sim-updates/main/latest.json?t=$RANDOM" -o prev.json || echo '{}' > prev.json
           PV=$(jq -r '.versionName // ""' prev.json)
           if [[ "$PV" == "$MM."* ]]; then P=$(( ${PV##*.} + 1 )); else P=0; fi
           echo "vn=$MM.$P" >> "$GITHUB_OUTPUT"
@@ -59,12 +59,12 @@ jobs:
           VC=$((100000 + RUN_NO)); VN=${{ steps.ver.outputs.vn }}
           rm -rf /tmp/upd && mkdir /tmp/upd && cp YouTube-Sim-rust.apk /tmp/upd/YouTube-Sim.apk && cd /tmp/upd
           SIZE=$(stat -c%s YouTube-Sim.apk); SHA=$(sha256sum YouTube-Sim.apk | cut -d' ' -f1)
-          NOTES=$(jq -r '.[0].t' "$GITHUB_WORKSPACE/rust/changelog.json"); DATE=$(date -u +"%b %-d, %Y")
-          jq -n --argjson vc "$VC" --arg vn "$VN" --arg url "https://raw.githubusercontent.com/Fluffytigerclaw/youtube-sim-updates/rust/YouTube-Sim.apk?v=$VC" --slurpfile cl "$GITHUB_WORKSPACE/rust/changelog.json" --slurpfile prev "$GITHUB_WORKSPACE/prev.json" --arg date "$DATE" --argjson size "$SIZE" --arg sha "$SHA" --arg notes "$NOTES" '{versionCode:$vc,versionName:$vn,url:$url,size:$size,sha256:$sha,notes:$notes,changelog:([$cl[0][0] | .v=$vn | .d=$date] + ($prev[0].changelog // [] | map(select(.v != $vn))))}' > latest.json
-          git init -q -b rust; git config user.name youtube-sim-ci; git config user.email ci@users.noreply.github.com
+          NOTES="Version $VN: $(jq -r '.[0].t' "$GITHUB_WORKSPACE/rust/changelog.json")"; DATE=$(date -u +"%b %-d, %Y")
+          jq -n --argjson vc "$VC" --arg vn "$VN" --arg url "https://raw.githubusercontent.com/Fluffytigerclaw/youtube-sim-updates/main/YouTube-Sim.apk?v=$VC" --slurpfile cl "$GITHUB_WORKSPACE/rust/changelog.json" --slurpfile prev "$GITHUB_WORKSPACE/prev.json" --arg date "$DATE" --argjson size "$SIZE" --arg sha "$SHA" --arg notes "$NOTES" '{versionCode:$vc,versionName:$vn,url:$url,size:$size,sha256:$sha,notes:$notes,changelog:([$cl[0][0] | .v=$vn | .d=$date] + ($prev[0].changelog // [] | map(select(.v != $vn))))}' > latest.json
+          git init -q -b main; git config user.name youtube-sim-ci; git config user.email ci@users.noreply.github.com
           git add -A; git commit -q -m "Rust build $RUN_NO"
           git remote add origin git@github.com:Fluffytigerclaw/youtube-sim-updates.git
-          git push -q --force origin rust
+          git push -q --force origin main
       - name: Report build errors as an issue
         if: failure()
         env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
