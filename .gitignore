@@ -3,3 +3,7 @@ android/
 build.log
 issue.md
 *.apk
+!/rust/android/
+/rust/android/app/build/
+/rust/android/.gradle/
+/rust/android/app/src/main/jniLibs/
