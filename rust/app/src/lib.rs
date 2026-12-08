@@ -38,7 +38,7 @@ fn theme(ui: &App, set: &Settings) {
     p.set_red(Color::from_rgb_u8(a.1, a.2, a.3));
     if set.amoled { p.set_bg(Color::from_rgb_u8(0, 0, 0)); p.set_card(Color::from_rgb_u8(18, 18, 20)); p.set_card2(Color::from_rgb_u8(30, 30, 33)); p.set_nav(Color::from_rgb_u8(0, 0, 0)); }
     else { p.set_bg(Color::from_rgb_u8(15, 15, 15)); p.set_card(Color::from_rgb_u8(28, 28, 30)); p.set_card2(Color::from_rgb_u8(39, 39, 41)); p.set_nav(Color::from_rgb_u8(21, 21, 23)); }
-    p.set_dur(if set.anim { Duration::from_millis(260) } else { Duration::from_millis(0) });
+    p.set_dur(if set.anim { 260 } else { 0 });
     ui.set_s_accent(set.accent as i32); ui.set_s_amoled(set.amoled); ui.set_s_anim(set.anim); ui.set_s_full(set.full_nums);
     ui.set_s_autosave(set.autosave as i32); ui.set_s_autoupd(set.auto_update);
     FULL.store(set.full_nums, Ordering::Relaxed);
