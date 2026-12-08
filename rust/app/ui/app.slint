@@ -1,0 +1,45 @@
+import { Button, TabWidget, ScrollView, ComboBox, LineEdit } from "std-widgets.slint";
+
+export struct Row { title: string, sub: string }
+
+export component App inherits Window {
+    title: "YouTube Sim";
+    background: #0f0f0f;
+    in property <string> subs; in property <string> views; in property <string> hours; in property <string> cash;
+    in property <string> status; in property <string> channel;
+    in property <[Row]> videos; in property <[Row]> upgrades; in property <[Row]> notes;
+    in property <[string]> formats; in property <[string]> topics;
+    in property <bool> can-apply;
+    callback upload(int, int, string); callback buy(int); callback apply(); callback speed(int);
+
+    VerticalLayout {
+        padding: 12px; spacing: 8px;
+        Text { text: root.channel; color: white; font-size: 22px; font-weight: 700; }
+        Text { text: root.subs + " subs · " + root.views + " views · " + root.hours + " h · $" + root.cash; color: #aaa; wrap: word-wrap; }
+        TabWidget {
+            Tab { title: "Home";
+                ScrollView { VerticalLayout { spacing: 6px;
+                    for v in root.videos: Rectangle { background: #1c1c1c; border-radius: 8px; height: 56px;
+                        VerticalLayout { padding: 8px;
+                            Text { text: v.title; color: white; overflow: elide; }
+                            Text { text: v.sub; color: #aaa; font-size: 12px; } } } } } }
+            Tab { title: "Create";
+                VerticalLayout { spacing: 8px; padding-top: 8px;
+                    fmt := ComboBox { model: root.formats; current-index: 1; }
+                    top := ComboBox { model: root.topics; }
+                    ttl := LineEdit { placeholder-text: "Title (optional)"; }
+                    Button { text: "Upload"; clicked => { root.upload(fmt.current-index, top.current-index, ttl.text); ttl.text = ""; } }
+                    Text { text: root.status; color: #ffd600; wrap: word-wrap; } } }
+            Tab { title: "Studio";
+                ScrollView { VerticalLayout { spacing: 6px;
+                    if root.can-apply: Button { text: "Apply for monetization"; clicked => { root.apply(); } }
+                    for u[i] in root.upgrades: Button { text: u.title + "  " + u.sub; clicked => { root.buy(i); } }
+                    Text { text: "Activity"; color: white; font-size: 16px; }
+                    for n in root.notes: Text { text: n.title; color: #ccc; wrap: word-wrap; } } } }
+        }
+        HorizontalLayout { spacing: 6px;
+            Button { text: "1x"; clicked => { root.speed(1); } }
+            Button { text: "5x"; clicked => { root.speed(5); } }
+            Button { text: "20x"; clicked => { root.speed(20); } } }
+    }
+}

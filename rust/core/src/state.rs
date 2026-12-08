@@ -1,0 +1,43 @@
+use crate::rng::Rng;
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub enum Fmt { Short, Vlog, Tutorial, Gaming }
+impl Default for Fmt { fn default() -> Self { Fmt::Vlog } }
+impl Fmt {
+    pub fn idx(self) -> usize { self as usize }
+    pub fn is_short(self) -> bool { self == Fmt::Short }
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct Video {
+    pub id: u32, pub t: u32, pub title: String, pub topic: usize, pub len: f64, pub q: f64, pub ctr: f64,
+    pub viral: bool, pub ads: bool, pub cd: u32, pub sc: bool, pub vb: u32,
+    pub p: Option<f64>, pub views: u64, pub likes: f64, pub acc: f64, pub imp: f64,
+    pub tsub: f64, pub tbr: f64, pub tsr: f64, pub hr: f64, pub sg: f64, pub sl: f64, pub rv: f64,
+    pub fmt: Fmt,
+}
+
+#[derive(Clone, Default, Serialize, Deserialize)]
+pub struct Team { pub ed: bool, pub ta: bool, pub cm: bool, pub ag: bool }
+
+#[derive(Clone, Serialize, Deserialize)]
+pub struct State {
+    pub subs: u64, pub views: u64, pub hours: f64, pub hrs_l: f64, pub cash: f64, pub t: u32,
+    pub vids: Vec<Video>, pub up: [bool; 6], pub mon: bool, pub applied_at: u32, pub eligible: bool,
+    pub ms: usize, pub mom: f64, pub sf: f64, pub lf: f64, pub hist: Vec<u64>,
+    pub ch: String, pub team: Team, pub qb: f64, pub effort: usize,
+    pub notes: Vec<(u32, String)>, pub rng: Rng, pub next_id: u32,
+}
+impl State {
+    pub fn new(seed: u64) -> Self {
+        State { subs: 0, views: 0, hours: 0., hrs_l: 0., cash: 0., t: 0, vids: vec![], up: [false; 6], mon: false,
+            applied_at: 0, eligible: false, ms: 0, mom: 1., sf: 0., lf: 0., hist: vec![], ch: "My Channel".into(),
+            team: Team::default(), qb: 0., effort: 1, notes: vec![], rng: Rng::new(seed), next_id: 1 }
+    }
+    /// equipment level = number of owned upgrades
+    pub fn eq(&self) -> f64 { self.up.iter().filter(|b| **b).count() as f64 }
+    pub fn note(&mut self, s: impl Into<String>) { self.notes.insert(0, (self.t, s.into())); self.notes.truncate(30); }
+    pub fn to_json(&self) -> String { serde_json::to_string(self).unwrap_or_default() }
+    pub fn from_json(s: &str) -> Option<State> { serde_json::from_str(s).ok() }
+}
