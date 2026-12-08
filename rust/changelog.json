@@ -2,7 +2,7 @@
  {
   "v": "next",
   "d": "",
-  "t": "2.4.0: Rust rewrite with lives, boosters, skills and more",
+  "t": "Rust rewrite with lives, boosters, skills and more",
   "items": [
    "The whole game is now native Rust: faster, smoother and no web view",
    "Lives are back: pick a stream type and length, buy boosters (announce, guest, giveaway), chat with your viewers, shout out fans and earn Super Chats. Streams become videos when they end",
