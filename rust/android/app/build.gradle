@@ -1,0 +1,25 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.youtubesim.game'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.youtubesim.game'
+        minSdk 24
+        targetSdk 34
+        versionCode (project.findProperty('vCode') ?: '100001').toInteger()
+        versionName (project.findProperty('vName') ?: '3.0.0')
+        ndk { abiFilters 'arm64-v8a' }
+    }
+    signingConfigs {
+        release {
+            // same key as the Capacitor build, so this installs over the old app
+            storeFile file('../../../keystore/debug.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+    }
+    buildTypes { release { signingConfig signingConfigs.release; minifyEnabled false } }
+    lint { checkReleaseBuilds false; abortOnError false }
+}
+dependencies { implementation 'androidx.core:core:1.13.1' }

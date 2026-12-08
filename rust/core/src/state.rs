@@ -18,22 +18,37 @@ pub struct Video {
     pub fmt: Fmt,
 }
 
-#[derive(Clone, Default, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Team { pub ed: bool, pub ta: bool, pub cm: bool, pub ag: bool }
 
-#[derive(Clone, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct State {
     pub subs: u64, pub views: u64, pub hours: f64, pub hrs_l: f64, pub cash: f64, pub t: u32,
     pub vids: Vec<Video>, pub up: [bool; 6], pub mon: bool, pub applied_at: u32, pub eligible: bool,
     pub ms: usize, pub mom: f64, pub sf: f64, pub lf: f64, pub hist: Vec<u64>,
     pub ch: String, pub team: Team, pub qb: f64, pub effort: usize,
     pub notes: Vec<(u32, String)>, pub rng: Rng, pub next_id: u32,
+    #[serde(default)] pub trend: Option<(usize, u32)>,      // (topic, until)
+    #[serde(default)] pub alg: Option<(f64, u32)>,          // (multiplier, until)
+    #[serde(default)] pub rb: u32,                          // views bonus until (daily goals / login)
+    #[serde(default)] pub honors: Vec<String>,
+    #[serde(default)] pub goal_day: u32, #[serde(default)] pub goal_up0: usize, #[serde(default)] pub goal_s0: u64, #[serde(default)] pub goal_v0: u64,
+    #[serde(default)] pub goal_done: bool,
+    #[serde(default)] pub login_day: u64, #[serde(default)] pub streak: u32,
+    #[serde(default)] pub rivals: Vec<(String, f64, f64)>,  // name, subs, growth
+    #[serde(default)] pub last_real: u64,                   // unix secs at last save
+    #[serde(default)] pub rate: usize,                      // time scale index
+    #[serde(default)] pub total_earned: f64,
+    #[serde(default)] pub rev: u64,                         // save counter, only ever goes up
+    #[serde(default)] pub play_secs: u64,
 }
 impl State {
     pub fn new(seed: u64) -> Self {
         State { subs: 0, views: 0, hours: 0., hrs_l: 0., cash: 0., t: 0, vids: vec![], up: [false; 6], mon: false,
             applied_at: 0, eligible: false, ms: 0, mom: 1., sf: 0., lf: 0., hist: vec![], ch: "My Channel".into(),
-            team: Team::default(), qb: 0., effort: 1, notes: vec![], rng: Rng::new(seed), next_id: 1 }
+            team: Team::default(), qb: 0., effort: 1, notes: vec![], rng: Rng::new(seed), next_id: 1,
+            trend: None, alg: None, rb: 0, honors: vec![], goal_day: u32::MAX, goal_up0: 0, goal_s0: 0, goal_v0: 0, goal_done: false,
+            login_day: 0, streak: 0, rivals: vec![], last_real: 0, rate: 0, total_earned: 0., rev: 0, play_secs: 0 }
     }
     /// equipment level = number of owned upgrades
     pub fn eq(&self) -> f64 { self.up.iter().filter(|b| **b).count() as f64 }

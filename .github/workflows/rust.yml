@@ -2,26 +2,72 @@ name: Rust build
 on:
   push: { branches: [rust-rewrite] }
   workflow_dispatch:
+    inputs:
+      publish: { description: "Publish to the in-app update feed (rust branch)", type: boolean, default: false }
+permissions: { contents: read, issues: write }
 jobs:
-  core:
+  apk:
     runs-on: ubuntu-latest
+    defaults: { run: { shell: bash } }
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - run: cargo test -p ytsim_core
-        working-directory: rust
-  android:
-    runs-on: ubuntu-latest
-    needs: core
-    steps:
-      - uses: actions/checkout@v4
+      - name: Work out the version (counts up on every build)
+        id: ver
+        run: |
+          MM=$(cat rust/version.txt)
+          curl -fsL "https://raw.githubusercontent.com/Fluffytigerclaw/youtube-sim-updates/rust/latest.json?t=$RANDOM" -o prev.json || echo '{}' > prev.json
+          PV=$(jq -r '.versionName // ""' prev.json)
+          if [[ "$PV" == "$MM."* ]]; then P=$(( ${PV##*.} + 1 )); else P=0; fi
+          echo "vn=$MM.$P" >> "$GITHUB_OUTPUT"
+          echo "Building version $MM.$P (previous: ${PV:-none})"
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: dtolnay/rust-toolchain@stable
         with: { targets: aarch64-linux-android }
-      - run: cargo install cargo-apk
-      - run: cargo apk build --release -p youtube_sim
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.9" }
+      - name: Core tests
         working-directory: rust
-        env: { ANDROID_NDK_ROOT: "${{ env.ANDROID_NDK_LATEST_HOME }}" }
+        run: cargo test -p ytsim_core 2>&1 | tee -a "$GITHUB_WORKSPACE/build.log"
+      - name: Native library
+        working-directory: rust
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$ANDROID_HOME platforms: $(ls "$ANDROID_HOME/platforms" 2>&1 | tr '\n' ' ')" | tee -a "$GITHUB_WORKSPACE/build.log"
+          if ! ls "$ANDROID_HOME"/platforms/android-*/android.jar >/dev/null 2>&1; then yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" >/dev/null 2>&1 || true; fi
+          export ANDROID_JAR="$(ls "$ANDROID_HOME"/platforms/android-*/android.jar | sort -V | tail -1)"
+          echo "ANDROID_JAR=$ANDROID_JAR" | tee -a "$GITHUB_WORKSPACE/build.log"
+          cargo install cargo-ndk --locked 2>&1 | tail -2
+          cargo ndk -t arm64-v8a -o android/app/src/main/jniLibs build --release -p youtube_sim 2>&1 | tee -a "$GITHUB_WORKSPACE/build.log"
+      - name: APK
+        run: |
+          VC=$((100000 + ${{ github.run_number }}))
+          VN=${{ steps.ver.outputs.vn }}
+          gradle -p rust/android assembleRelease -PvCode=$VC -PvName=$VN --no-daemon 2>&1 | tee -a build.log
+          cp rust/android/app/build/outputs/apk/release/app-release.apk YouTube-Sim-rust.apk
       - uses: actions/upload-artifact@v4
-        with: { name: YouTube-Sim-rust-apk, path: rust/target/release/apk/*.apk }
+        with: { name: YouTube-Sim-rust-apk, path: YouTube-Sim-rust.apk }
+      - name: Publish to update feed
+        if: success() && inputs.publish
+        env:
+          DEPLOY_KEY: ${{ secrets.UPDATES_DEPLOY_KEY }}
+          RUN_NO: ${{ github.run_number }}
+        run: |
+          mkdir -p ~/.ssh; printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/id_ed25519; chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan github.com >> ~/.ssh/known_hosts 2>/dev/null
+          VC=$((100000 + RUN_NO)); VN=${{ steps.ver.outputs.vn }}
+          rm -rf /tmp/upd && mkdir /tmp/upd && cp YouTube-Sim-rust.apk /tmp/upd/YouTube-Sim.apk && cd /tmp/upd
+          SIZE=$(stat -c%s YouTube-Sim.apk); SHA=$(sha256sum YouTube-Sim.apk | cut -d' ' -f1)
+          NOTES=$(jq -r '.[0].t' "$GITHUB_WORKSPACE/rust/changelog.json"); DATE=$(date -u +"%b %-d, %Y")
+          jq -n --argjson vc "$VC" --arg vn "$VN" --arg url "https://raw.githubusercontent.com/Fluffytigerclaw/youtube-sim-updates/rust/YouTube-Sim.apk?v=$VC" --slurpfile cl "$GITHUB_WORKSPACE/rust/changelog.json" --slurpfile prev "$GITHUB_WORKSPACE/prev.json" --arg date "$DATE" --argjson size "$SIZE" --arg sha "$SHA" --arg notes "$NOTES" '{versionCode:$vc,versionName:$vn,url:$url,size:$size,sha256:$sha,notes:$notes,changelog:([$cl[0][0] | .v=$vn | .d=$date] + ($prev[0].changelog // [] | map(select(.v != $vn))))}' > latest.json
+          git init -q -b rust; git config user.name youtube-sim-ci; git config user.email ci@users.noreply.github.com
+          git add -A; git commit -q -m "Rust build $RUN_NO"
+          git remote add origin git@github.com:Fluffytigerclaw/youtube-sim-updates.git
+          git push -q --force origin rust
+      - name: Report build errors as an issue
+        if: failure()
+        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        run: |
+          { echo "Rust build ${{ github.run_number }} failed. Last lines of the log:"; echo; echo '```'; grep -E -B2 -A12 'error(\[|:)|FAILED|What went wrong' build.log | tail -n 120 || tail -n 100 build.log; echo '```'; } > issue.md
+          gh issue create --title "Rust build ${{ github.run_number }} failed" --body-file issue.md

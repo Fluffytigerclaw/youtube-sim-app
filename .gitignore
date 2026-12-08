@@ -1,5 +1,6 @@
 node_modules/
 android/
+!rust/android/
 build.log
 issue.md
 *.apk

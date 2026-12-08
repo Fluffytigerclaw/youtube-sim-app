@@ -1,0 +1,15 @@
+[
+ {
+  "v": "next",
+  "d": "",
+  "t": "Rust rewrite: menu, save slots and a new look",
+  "items": [
+   "New main menu with Start, Load, New and Settings",
+   "Three save slots. Saves are now encrypted, signed and checked, with an automatic backup of every slot",
+   "Fail-safe: the game recovers from crashes and bad saves instead of losing progress",
+   "Expanded settings: accent colour, pure black mode, animations, full numbers, autosave and update options",
+   "New logo and smooth screen transitions",
+   "Detailed update screen with an overview, download size and full changelog. Versions now count up on every build"
+  ]
+ }
+]
