@@ -16,7 +16,11 @@ fn rlf(l: f64) -> f64 { if l <= 3. { 1.15 } else if l <= 8. { 1.05 } else if l <
 pub fn vsim(s: &mut State, vi: usize, age: f64) -> [f64; 4] {
     let subs = s.subs as f64;
     let mom = s.mom;
-    let mul = 1.0; // TODO: achievement bonus (S.ab), trends, algorithm events, daily bonus
+    let topic0 = s.vids[vi].topic;
+    let mul = (1. + s.honors.len() as f64 * 0.01)
+        * if s.trend.map_or(false, |(tp, u)| u > s.t && tp == topic0) { 1.5 } else { 1. }
+        * s.alg.map_or(1., |(m, u)| if u > s.t { m } else { 1. })
+        * if s.rb > s.t { 1.25 } else { 1. };
     let (idle_slow, t) = (s.vids.first().map_or(false, |v| s.t - v.t > 168), s.t);
     let v = &mut s.vids[vi];
     let mul = mul * if v.vb > t { 8. } else { 1. };
@@ -106,7 +110,7 @@ pub fn tick(s: &mut State) {
     if s.subs >= 20 {
         if let Some(f) = s.vids.first() {
             let idle = (s.t - f.t) as f64;
-            if idle > 240. { dl += s.subs as f64 * 0.00003 * ((idle - 240.) / 168.).min(6.); }
+            if idle > 240. { dl += s.subs as f64 * 0.00003 * ((idle - 240.) / 168.).min(6.) * if s.team.cm { 0.7 } else { 1. }; }
         }
     }
     s.lf += dl;
@@ -130,6 +134,8 @@ pub fn tick(s: &mut State) {
         }
     }
     s.hist.push(dv); if s.hist.len() > 60 { s.hist.remove(0); }
+    s.total_earned += dm;
+    crate::meta::hourly(s);
 }
 
 /// Cooldown hours left before another upload of this kind (JS cdVid, assumed shape).
@@ -184,4 +190,11 @@ mod tests {
         assert!(s.views > 0 && s.subs > 0);
         let j = s.to_json(); assert!(State::from_json(&j).is_some());
     }
+}
+
+/// Average quality you can expect from an upload with the current setup (for the Create screen).
+pub fn expected_quality(s: &State, fmt: Fmt) -> f64 {
+    let f = FORMATS[fmt.idx()];
+    let ef = s.effort.min(2);
+    (15. + s.eq() * 9. + 22.5 + f.2 / 5. + [0., 6., 14.][ef] + if s.team.ed { 8. } else { 0. } + s.qb).min(100.)
 }
