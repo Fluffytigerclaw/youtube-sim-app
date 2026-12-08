@@ -11,6 +11,15 @@ jobs:
     defaults: { run: { shell: bash } }
     steps:
       - uses: actions/checkout@v4
+      - name: Work out the version (counts up on every build)
+        id: ver
+        run: |
+          MM=$(cat rust/version.txt)
+          curl -fsL "https://raw.githubusercontent.com/Fluffytigerclaw/youtube-sim-updates/rust/latest.json?t=$RANDOM" -o prev.json || echo '{}' > prev.json
+          PV=$(jq -r '.versionName // ""' prev.json)
+          if [[ "$PV" == "$MM."* ]]; then P=$(( ${PV##*.} + 1 )); else P=0; fi
+          echo "vn=$MM.$P" >> "$GITHUB_OUTPUT"
+          echo "Building version $MM.$P (previous: ${PV:-none})"
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: dtolnay/rust-toolchain@stable
@@ -34,7 +43,7 @@ jobs:
       - name: APK
         run: |
           VC=$((100000 + ${{ github.run_number }}))
-          VN=$(jq -r '.[0].v' rust/changelog.json)
+          VN=${{ steps.ver.outputs.vn }}
           gradle -p rust/android assembleRelease -PvCode=$VC -PvName=$VN --no-daemon 2>&1 | tee -a build.log
           cp rust/android/app/build/outputs/apk/release/app-release.apk YouTube-Sim-rust.apk
       - uses: actions/upload-artifact@v4
@@ -47,11 +56,11 @@ jobs:
         run: |
           mkdir -p ~/.ssh; printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/id_ed25519; chmod 600 ~/.ssh/id_ed25519
           ssh-keyscan github.com >> ~/.ssh/known_hosts 2>/dev/null
-          VC=$((100000 + RUN_NO)); VN=$(jq -r '.[0].v' rust/changelog.json)
+          VC=$((100000 + RUN_NO)); VN=${{ steps.ver.outputs.vn }}
           rm -rf /tmp/upd && mkdir /tmp/upd && cp YouTube-Sim-rust.apk /tmp/upd/YouTube-Sim.apk && cd /tmp/upd
           SIZE=$(stat -c%s YouTube-Sim.apk); SHA=$(sha256sum YouTube-Sim.apk | cut -d' ' -f1)
-          NOTES=$(jq -r '"Version "+.[0].v+": "+.[0].t' "$GITHUB_WORKSPACE/rust/changelog.json")
-          jq -n --argjson vc "$VC" --arg vn "$VN" --arg url "https://raw.githubusercontent.com/Fluffytigerclaw/youtube-sim-updates/rust/YouTube-Sim.apk?v=$VC" --slurpfile cl "$GITHUB_WORKSPACE/rust/changelog.json" --argjson size "$SIZE" --arg sha "$SHA" --arg notes "$NOTES" '{versionCode:$vc,versionName:$vn,url:$url,size:$size,sha256:$sha,notes:$notes,changelog:$cl[0][0]}' > latest.json
+          NOTES=$(jq -r '.[0].t' "$GITHUB_WORKSPACE/rust/changelog.json"); DATE=$(date -u +"%b %-d, %Y")
+          jq -n --argjson vc "$VC" --arg vn "$VN" --arg url "https://raw.githubusercontent.com/Fluffytigerclaw/youtube-sim-updates/rust/YouTube-Sim.apk?v=$VC" --slurpfile cl "$GITHUB_WORKSPACE/rust/changelog.json" --slurpfile prev "$GITHUB_WORKSPACE/prev.json" --arg date "$DATE" --argjson size "$SIZE" --arg sha "$SHA" --arg notes "$NOTES" '{versionCode:$vc,versionName:$vn,url:$url,size:$size,sha256:$sha,notes:$notes,changelog:([$cl[0][0] | .v=$vn | .d=$date] + ($prev[0].changelog // [] | map(select(.v != $vn))))}' > latest.json
           git init -q -b rust; git config user.name youtube-sim-ci; git config user.email ci@users.noreply.github.com
           git add -A; git commit -q -m "Rust build $RUN_NO"
           git remote add origin git@github.com:Fluffytigerclaw/youtube-sim-updates.git

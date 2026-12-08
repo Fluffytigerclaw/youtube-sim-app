@@ -2,6 +2,7 @@
 pub mod data;
 pub mod meta;
 pub mod rng;
+pub mod save;
 pub mod sim;
 pub mod state;
 pub use state::{Fmt, State, Video};

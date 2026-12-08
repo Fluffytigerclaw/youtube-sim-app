@@ -1,14 +1,15 @@
 [
  {
-  "v": "3.0.0",
-  "d": "Dec 7, 2026",
-  "t": "Rewritten in Rust",
+  "v": "next",
+  "d": "",
+  "t": "Rust rewrite: menu, save slots and a new look",
   "items": [
-   "The game now runs as a native Rust app instead of a web page, with a new look and a bottom navigation bar",
-   "Home shows your channel, stats, today's goals, recent uploads and activity",
-   "New updater: checksum check, three download attempts, download size, and a banner when you tap Later",
-   "New systems: events and trends, daily goals, login streaks, honors, creator rankings, team hires with monthly wages",
-   "Game speed setting (real time, 1 min, 10 s or 1 s per game hour) and offline catch-up"
+   "New main menu with Start, Load, New and Settings",
+   "Three save slots. Saves are now encrypted, signed and checked, with an automatic backup of every slot",
+   "Fail-safe: the game recovers from crashes and bad saves instead of losing progress",
+   "Expanded settings: accent colour, pure black mode, animations, full numbers, autosave and update options",
+   "New logo and smooth screen transitions",
+   "Detailed update screen with an overview, download size and full changelog. Versions now count up on every build"
   ]
  }
 ]

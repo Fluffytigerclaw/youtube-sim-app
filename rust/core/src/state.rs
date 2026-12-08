@@ -18,10 +18,10 @@ pub struct Video {
     pub fmt: Fmt,
 }
 
-#[derive(Clone, Default, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Team { pub ed: bool, pub ta: bool, pub cm: bool, pub ag: bool }
 
-#[derive(Clone, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct State {
     pub subs: u64, pub views: u64, pub hours: f64, pub hrs_l: f64, pub cash: f64, pub t: u32,
     pub vids: Vec<Video>, pub up: [bool; 6], pub mon: bool, pub applied_at: u32, pub eligible: bool,
@@ -39,6 +39,8 @@ pub struct State {
     #[serde(default)] pub last_real: u64,                   // unix secs at last save
     #[serde(default)] pub rate: usize,                      // time scale index
     #[serde(default)] pub total_earned: f64,
+    #[serde(default)] pub rev: u64,                         // save counter, only ever goes up
+    #[serde(default)] pub play_secs: u64,
 }
 impl State {
     pub fn new(seed: u64) -> Self {
@@ -46,7 +48,7 @@ impl State {
             applied_at: 0, eligible: false, ms: 0, mom: 1., sf: 0., lf: 0., hist: vec![], ch: "My Channel".into(),
             team: Team::default(), qb: 0., effort: 1, notes: vec![], rng: Rng::new(seed), next_id: 1,
             trend: None, alg: None, rb: 0, honors: vec![], goal_day: u32::MAX, goal_up0: 0, goal_s0: 0, goal_v0: 0, goal_done: false,
-            login_day: 0, streak: 0, rivals: vec![], last_real: 0, rate: 0, total_earned: 0. }
+            login_day: 0, streak: 0, rivals: vec![], last_real: 0, rate: 0, total_earned: 0., rev: 0, play_secs: 0 }
     }
     /// equipment level = number of owned upgrades
     pub fn eq(&self) -> f64 { self.up.iter().filter(|b| **b).count() as f64 }

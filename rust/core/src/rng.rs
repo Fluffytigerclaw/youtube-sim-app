@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 /// Small xorshift RNG (no dependencies, deterministic when seeded).
-#[derive(Clone, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Rng(u64);
 impl Rng {
     pub fn new(seed: u64) -> Self { Rng(seed | 1) }
