@@ -24,6 +24,11 @@ jobs:
         working-directory: rust
         run: |
           export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$ANDROID_HOME platforms: $(ls "$ANDROID_HOME/platforms" 2>&1 | tr '\n' ' ')" | tee -a "$GITHUB_WORKSPACE/build.log"
+          if ! ls "$ANDROID_HOME"/platforms/android-*/android.jar >/dev/null 2>&1; then yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" >/dev/null 2>&1 || true; fi
+          export ANDROID_JAR="$(ls "$ANDROID_HOME"/platforms/android-*/android.jar | sort -V | tail -1)"
+          echo "ANDROID_JAR=$ANDROID_JAR" | tee -a "$GITHUB_WORKSPACE/build.log"
           cargo install cargo-ndk --locked 2>&1 | tail -2
           cargo ndk -t arm64-v8a -o android/app/src/main/jniLibs build --release -p youtube_sim 2>&1 | tee -a "$GITHUB_WORKSPACE/build.log"
       - name: APK
