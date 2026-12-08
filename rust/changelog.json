@@ -2,14 +2,17 @@
  {
   "v": "next",
   "d": "",
-  "t": "Rust rewrite: menu, save slots and a new look",
+  "t": "2.4.0: Rust rewrite with lives, boosters, skills and more",
   "items": [
-   "New main menu with Start, Load, New and Settings",
-   "Three save slots. Saves are now encrypted, signed and checked, with an automatic backup of every slot",
-   "Fail-safe: the game recovers from crashes and bad saves instead of losing progress",
-   "Expanded settings: accent colour, pure black mode, animations, full numbers, autosave and update options",
-   "New logo and smooth screen transitions",
-   "Detailed update screen with an overview, download size and full changelog. Versions now count up on every build"
+   "The whole game is now native Rust: faster, smoother and no web view",
+   "Lives are back: pick a stream type and length, buy boosters (announce, guest, giveaway), chat with your viewers, shout out fans and earn Super Chats. Streams become videos when they end",
+   "Create has three modes: Video, Short and Live. Videos get production style, script, opening, effort presets (Quick, Balanced, Polished) and boosters like chapters and tags. Shorts get style, text and boosters. A quality breakdown shows where your quality comes from",
+   "Skills: Editing, Thumbnails, Marketing and Business. Earn XP from uploads and streams and spend a skill point per level",
+   "Studio decor: 10 items with small permanent bonuses, from a desk plant to a golden frame",
+   "Seasonal events follow the real calendar. Every upload earns a token toward cash rewards",
+   "Weekly rival races: gain more subscribers than the target in 7 game days for cash and a prestige point",
+   "New main menu, three encrypted and signed save slots with automatic backup, crash fail-safe, expanded settings, new logo and smooth animations",
+   "A detailed update screen with an overview, download size and full changelog. Versions count up with every build"
   ]
  }
 ]

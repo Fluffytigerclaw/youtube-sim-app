@@ -16,6 +16,7 @@ pub struct Video {
     pub p: Option<f64>, pub views: u64, pub likes: f64, pub acc: f64, pub imp: f64,
     pub tsub: f64, pub tbr: f64, pub tsr: f64, pub hr: f64, pub sg: f64, pub sl: f64, pub rv: f64,
     pub fmt: Fmt,
+    #[serde(default)] pub live: bool, #[serde(default)] pub pk: u32, #[serde(default)] pub es: bool, #[serde(default)] pub lp: bool,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -39,6 +40,15 @@ pub struct State {
     #[serde(default)] pub last_real: u64,                   // unix secs at last save
     #[serde(default)] pub rate: usize,                      // time scale index
     #[serde(default)] pub total_earned: f64,
+    #[serde(default)] pub opts: crate::extra::Opts,
+    #[serde(default)] pub skl: crate::extra::Skills,
+    #[serde(default)] pub decor: [bool; 10],
+    #[serde(default)] pub season: crate::extra::SeasonState,
+    #[serde(default)] pub race: Option<crate::extra::Race>,
+    #[serde(default)] pub race_w: u32, #[serde(default)] pub race_n: u32, #[serde(default)] pub pp: u32,
+    #[serde(default)] pub live: Option<crate::extra::Live>,
+    #[serde(default)] pub last_live: Option<u32>,
+    #[serde(default)] pub supers: f64,
     #[serde(default)] pub rev: u64,                         // save counter, only ever goes up
     #[serde(default)] pub play_secs: u64,
 }
@@ -48,7 +58,9 @@ impl State {
             applied_at: 0, eligible: false, ms: 0, mom: 1., sf: 0., lf: 0., hist: vec![], ch: "My Channel".into(),
             team: Team::default(), qb: 0., effort: 1, notes: vec![], rng: Rng::new(seed), next_id: 1,
             trend: None, alg: None, rb: 0, honors: vec![], goal_day: u32::MAX, goal_up0: 0, goal_s0: 0, goal_v0: 0, goal_done: false,
-            login_day: 0, streak: 0, rivals: vec![], last_real: 0, rate: 0, total_earned: 0., rev: 0, play_secs: 0 }
+            login_day: 0, streak: 0, rivals: vec![], last_real: 0, rate: 0, total_earned: 0., rev: 0, play_secs: 0,
+            opts: Default::default(), skl: Default::default(), decor: [false; 10], season: Default::default(), race: None, race_w: 0, race_n: 0, pp: 0,
+            live: None, last_live: None, supers: 0. }
     }
     /// equipment level = number of owned upgrades
     pub fn eq(&self) -> f64 { self.up.iter().filter(|b| **b).count() as f64 }

@@ -20,7 +20,7 @@ pub fn vsim(s: &mut State, vi: usize, age: f64) -> [f64; 4] {
     let mul = (1. + s.honors.len() as f64 * 0.01)
         * if s.trend.map_or(false, |(tp, u)| u > s.t && tp == topic0) { 1.5 } else { 1. }
         * s.alg.map_or(1., |(m, u)| if u > s.t { m } else { 1. })
-        * if s.rb > s.t { 1.25 } else { 1. };
+        * if s.rb > s.t { 1.25 } else { 1. } * crate::extra::views_mult(s);
     let (idle_slow, t) = (s.vids.first().map_or(false, |v| s.t - v.t > 168), s.t);
     let v = &mut s.vids[vi];
     let mul = mul * if v.vb > t { 8. } else { 1. };
@@ -30,7 +30,7 @@ pub fn vsim(s: &mut State, vi: usize, age: f64) -> [f64; 4] {
     if v.p.is_none() { v.p = Some(mom.clamp(0.5, 1.3) * 0.7); }
     let (mut sv, cv, mut sr, im);
     if sh {
-        let ret = (0.3 + v.q / 170.).clamp(0.2, 0.92);
+        let ret = (0.3 + v.q / 170. + if v.lp { 0.05 } else { 0. }).clamp(0.2, 0.92);
         let mut p = v.p.unwrap();
         if age < 48. { let tg = (ret / 0.5).powf(3.2).clamp(0.05, 25.) * if v.viral { 12. } else { 1. }; p += (tg - p) * 0.1; }
         v.p = Some(p);
@@ -91,7 +91,7 @@ pub fn tick(s: &mut State) {
         let cold = if tot > 0. { vw * (a2 + a3) / tot } else { 0. };
         let conv = if sh { 0.0006 + v.q / 100. * 0.0016 } else { K_CV[0] + v.q / 100. * K_CV[1] }
             * top[3] * x[3] * (1. + subs / 20000.).powf(-0.5) * if subs < 20. { 3. } else { 1. };
-        let vd = cold * conv; ds += vd; v.sg += vd;
+        let vd = cold * conv * if v.es { 1.1 } else { 0.0 + 1.0 }; ds += vd; v.sg += vd;
         let lr = if sh { ((18. - v.q) / 18.).max(0.) * 0.0003 } else { ((30. - v.q) / 30.).max(0.) * 0.006 }
             + (v.ctr - 7.5).max(0.) * ((30. - v.q) / 30.).max(0.) * 0.002;
         let vl = vw * lr; dl += vl; v.sl += vl;
@@ -152,17 +152,20 @@ pub fn upload(s: &mut State, fmt: Fmt, topic: usize, title: &str, thumb: usize) 
     let short = fmt.is_short();
     let cd = cooldown(s, short);
     if cd > 0 { return Err(format!("Wait {cd} hours before uploading again")); }
-    let f = FORMATS[fmt.idx()];
     let ef = s.effort.min(2);
-    let bonus = [0., 6., 14.][ef] + if s.team.ed { 8. } else { 0. } + s.qb;
-    let qu = (15. + s.eq() * 9. + s.rng.r(0., 45.) + (f.2 / 5.) * s.rng.r(0., 2.) + bonus).min(100.);
+    let mode = if short { 1 } else { 0 };
+    let luck = if short { s.rng.r(0., 50.) } else { s.rng.r(0., 45.) };
+    let qu = (crate::extra::quality_base(s, mode) + luck).clamp(1., 100.);
     let viral = s.rng.u() < 0.04 + qu / 2500.;
     let cb = 3. + qu / 100. * 7. + s.rng.r(-1., 1.5);
-    let ctr = ((cb + thumb_bonus(thumb) + if s.team.ta { 0.8 } else { 0. }) * 10.).round() / 10.;
+    let ctr = ((cb + thumb_bonus(thumb) + if s.team.ta { 0.8 } else { 0. } + crate::extra::ctr_bonus(s)) * 10.).round() / 10.;
     let id = s.next_id; s.next_id += 1;
     let title = if title.trim().is_empty() { format!("I tried {} for 24 hours", TOPICS[topic % 12]) } else { title.trim().chars().take(60).collect() };
-    let v = Video { id, t: s.t, title, topic, len: f.1, q: qu, ctr, viral, ads: s.mon, cd: [8, 12, 20][ef], fmt, ..Default::default() };
+    let f = FORMATS[fmt.idx()];
+    let (es, lp) = (s.opts.boost[3] && !short, s.opts.sboost[1] && short);
+    let v = Video { id, t: s.t, title, topic, len: f.1, es, lp, q: qu, ctr, viral, ads: s.mon, cd: [8, 12, 20][ef], fmt, ..Default::default() };
     s.vids.insert(0, v);
+    s.season.tokens += 1; crate::extra::skill_xp(s, if short { 6 } else { 12 });
     if viral { s.note("Your new video is getting a lot of attention"); }
     Ok(id)
 }
@@ -193,8 +196,4 @@ mod tests {
 }
 
 /// Average quality you can expect from an upload with the current setup (for the Create screen).
-pub fn expected_quality(s: &State, fmt: Fmt) -> f64 {
-    let f = FORMATS[fmt.idx()];
-    let ef = s.effort.min(2);
-    (15. + s.eq() * 9. + 22.5 + f.2 / 5. + [0., 6., 14.][ef] + if s.team.ed { 8. } else { 0. } + s.qb).min(100.)
-}
+pub fn expected_quality(s: &State, fmt: Fmt) -> f64 { crate::extra::expected_quality_mode(s, if fmt.is_short() { 1 } else { 0 }) }

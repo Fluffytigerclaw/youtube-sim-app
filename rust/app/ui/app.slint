@@ -161,6 +161,14 @@ export component App inherits Window {
     in property <[Item]> gear; in property <[Item]> team; in property <[Item]> honors; in property <[Item]> board; in property <[Item]> earn;
     in property <[Item]> slots; in property <[Item]> upd-items;
     in property <[string]> formats; in property <[string]> topics; in property <[string]> rates; in property <[string]> accents; in property <[string]> saves;
+    in property <int> mode; in property <int> vfmt; in property <int> style; in property <int> script; in property <int> hook; in property <int> effort;
+    in property <int> sstyle; in property <int> stext; in property <int> ltype; in property <int> ldur;
+    in property <[string]> styles; in property <[string]> scripts; in property <[string]> hooks; in property <[string]> efforts; in property <[string]> vfmts;
+    in property <[string]> sstyles; in property <[string]> stexts; in property <[string]> ltypes; in property <[string]> ldurs; in property <[string]> presets;
+    in property <[Item]> boost-items; in property <[Item]> sboost-items; in property <[Item]> lboost-items; in property <[Item]> breakdown; in property <[Item]> chat;
+    in property <bool> live-on; in property <string> live-time; in property <string> live-viewers; in property <string> live-peak; in property <string> live-subs; in property <string> live-rev; in property <string> live-hype; in property <string> live-title;
+    in-out property <int> studio-tab: 0; in property <[Item]> skills; in property <[Item]> decor; in property <string> skill-points;
+    in property <Item> race; in property <string> race-rec; in property <string> season-title; in property <string> season-sub; in property <[Item]> season-tiers;
     in property <string> quality; in property <string> cooldown; in property <int> rate: 0; in property <string> streak;
     in-out property <int> fmt: 1; in-out property <int> topic: 0;
     in-out property <string> new-name; in property <int> slot-mode: 0; in property <string> slot-msg;
@@ -175,7 +183,7 @@ export component App inherits Window {
 
     callback menu-start(); callback menu-load(); callback menu-new(); callback menu-settings(); callback back(); callback to-menu();
     callback slot-pick(int, string); callback slot-delete(int);
-    callback upload(int, int, string); callback act(int, int); callback set-rate(int); callback rename(string); callback pick(int, int);
+    callback opt(int, int); callback go-live(int, string); callback live-act(int); callback upload(int, int, string); callback act(int, int); callback set-rate(int); callback rename(string); callback pick(int, int);
     callback setting(int, int); callback wipe(); callback show-crash(); callback clear-crash(); callback history();
     callback check-update(); callback upd-start(); callback upd-later(); callback upd-open();
 
@@ -287,38 +295,107 @@ export component App inherits Window {
                         if pg == 1: ScrollView {
                             VerticalLayout { padding: 12px; spacing: 10px;
                                 Section { text: "Create"; }
-                                Text { text: "Format"; color: P.mut; font-size: 12px; }
-                                HorizontalLayout { spacing: 6px; for f[i] in root.formats: Chip { text: f; on: root.fmt == i; tapped => { root.pick(0, i); } } }
-                                Text { text: "Topic"; color: P.mut; font-size: 12px; }
-                                VerticalLayout { spacing: 6px;
-                                    for r in [0, 1, 2, 3]: HorizontalLayout { spacing: 6px;
-                                        for c in [0, 1, 2]: Chip { text: root.topics[r * 3 + c]; on: root.topic == r * 3 + c; tapped => { root.pick(1, r * 3 + c); } } } }
-                                ttl := LineEdit { placeholder-text: "Title (leave empty for a random one)"; }
-                                Card { height: 56px; HorizontalLayout { padding: 12px;
-                                    Text { text: "Expected quality"; color: P.mut; vertical-alignment: center; horizontal-stretch: 1; }
-                                    Text { text: root.quality; color: white; font-size: 18px; font-weight: 700; vertical-alignment: center; } } }
-                                Btn { text: "Upload"; tapped => { root.upload(root.fmt, root.topic, ttl.text); ttl.text = ""; } }
-                                Text { text: root.cooldown; color: P.mut; font-size: 12px; wrap: word-wrap; }
+                                HorizontalLayout { spacing: 6px; for m[i] in ["Video", "Short", "Live"]: Chip { text: m; on: root.mode == i; tapped => { root.opt(0, i); } } }
+                                if root.live-on: VerticalLayout { spacing: 10px;
+                                    Card { height: 150px; VerticalLayout { padding: 14px; spacing: 4px;
+                                        HorizontalLayout { spacing: 8px; Rectangle { width: 10px; height: 10px; y: 6px; border-radius: 5px; background: #ff3b30; } Text { text: "LIVE  " + root.live-time; color: white; font-weight: 800; } }
+                                        Text { text: root.live-title; color: P.mut; font-size: 12px; overflow: elide; }
+                                        Text { text: root.live-viewers + " watching"; color: white; font-size: 26px; font-weight: 800; }
+                                        Text { text: "Peak " + root.live-peak + " · +" + root.live-subs + " subs · " + root.live-rev + " in Supers · hype " + root.live-hype; color: P.mut; font-size: 12px; wrap: word-wrap; } } }
+                                    Section { text: "Chat"; }
+                                    Card { VerticalLayout { padding: 10px; spacing: 4px;
+                                        if root.chat.length == 0: Text { text: "Chat is warming up..."; color: P.mut; }
+                                        for c in root.chat: Text { text: c.flag ? (c.title + "  " + c.sub) : (c.title + ": " + c.sub); color: c.flag ? P.gold : #ddd; font-size: 13px; wrap: word-wrap; } } }
+                                    HorizontalLayout { spacing: 6px; Btn { text: "Say hi"; primary: false; tapped => { root.live-act(0); } } Btn { text: "Shout-out"; primary: false; tapped => { root.live-act(1); } } Btn { text: "Thank chat"; primary: false; tapped => { root.live-act(2); } } }
+                                    Btn { text: "End stream"; danger: true; tapped => { root.live-act(3); } } }
+                                if !root.live-on: VerticalLayout { spacing: 10px;
+                                    if root.mode == 0: VerticalLayout { spacing: 8px;
+                                        Text { text: "Format"; color: P.mut; font-size: 12px; }
+                                        HorizontalLayout { spacing: 6px; for f[i] in root.vfmts: Chip { text: f; on: root.vfmt == i; tapped => { root.opt(1, i); } } }
+                                        Text { text: "Presets"; color: P.mut; font-size: 12px; }
+                                        HorizontalLayout { spacing: 6px; for f[i] in root.presets: Chip { text: f; on: false; tapped => { root.opt(10, i); } } }
+                                        Text { text: "Effort"; color: P.mut; font-size: 12px; }
+                                        HorizontalLayout { spacing: 6px; for f[i] in root.efforts: Chip { text: f; on: root.effort == i; tapped => { root.opt(5, i); } } }
+                                        Text { text: "Production style"; color: P.mut; font-size: 12px; }
+                                        VerticalLayout { spacing: 6px; for f[i] in root.styles: Chip { text: f; on: root.style == i; tapped => { root.opt(2, i); } } }
+                                        Text { text: "Script"; color: P.mut; font-size: 12px; }
+                                        HorizontalLayout { spacing: 6px; for f[i] in root.scripts: Chip { text: f; on: root.script == i; tapped => { root.opt(3, i); } } }
+                                        Text { text: "Opening"; color: P.mut; font-size: 12px; }
+                                        VerticalLayout { spacing: 6px; for f[i] in root.hooks: Chip { text: f; on: root.hook == i; tapped => { root.opt(4, i); } } }
+                                        Text { text: "Boosters"; color: P.mut; font-size: 12px; }
+                                        for b[i] in root.boost-items: SettingRow { label: b.title; hint: b.sub; on: b.flag; flipped(v) => { root.opt(11, i); } } }
+                                    if root.mode == 1: VerticalLayout { spacing: 8px;
+                                        Text { text: "Style"; color: P.mut; font-size: 12px; }
+                                        VerticalLayout { spacing: 6px; for f[i] in root.sstyles: Chip { text: f; on: root.sstyle == i; tapped => { root.opt(6, i); } } }
+                                        Text { text: "On-screen text"; color: P.mut; font-size: 12px; }
+                                        VerticalLayout { spacing: 6px; for f[i] in root.stexts: Chip { text: f; on: root.stext == i; tapped => { root.opt(7, i); } } }
+                                        Text { text: "Boosters"; color: P.mut; font-size: 12px; }
+                                        for b[i] in root.sboost-items: SettingRow { label: b.title; hint: b.sub; on: b.flag; flipped(v) => { root.opt(12, i); } } }
+                                    if root.mode == 2: VerticalLayout { spacing: 8px;
+                                        Text { text: "Stream type"; color: P.mut; font-size: 12px; }
+                                        VerticalLayout { spacing: 6px; for f[i] in root.ltypes: Chip { text: f; on: root.ltype == i; tapped => { root.opt(8, i); } } }
+                                        Text { text: "Length"; color: P.mut; font-size: 12px; }
+                                        HorizontalLayout { spacing: 6px; for f[i] in root.ldurs: Chip { text: f; on: root.ldur == i; tapped => { root.opt(9, i); } } }
+                                        Text { text: "Boosters (paid)"; color: P.mut; font-size: 12px; }
+                                        for b[i] in root.lboost-items: SettingRow { label: b.title; hint: b.sub; on: b.flag; flipped(v) => { root.opt(13, i); } } }
+                                    Text { text: "Topic"; color: P.mut; font-size: 12px; }
+                                    VerticalLayout { spacing: 6px;
+                                        for r in [0, 1, 2, 3]: HorizontalLayout { spacing: 6px;
+                                            for c in [0, 1, 2]: Chip { text: root.topics[r * 3 + c]; on: root.topic == r * 3 + c; tapped => { root.pick(1, r * 3 + c); } } } }
+                                    ttl := LineEdit { placeholder-text: "Title (leave empty for a random one)"; }
+                                    Card { VerticalLayout { padding: 12px; spacing: 4px;
+                                        HorizontalLayout { Text { text: "Expected quality"; color: white; font-weight: 700; horizontal-stretch: 1; } Text { text: root.quality; color: white; font-size: 18px; font-weight: 800; } }
+                                        for b in root.breakdown: HorizontalLayout { Text { text: b.title; color: P.mut; font-size: 12px; horizontal-stretch: 1; } Text { text: b.sub; color: P.mut; font-size: 12px; } } } }
+                                    Btn { text: root.mode == 2 ? "Go live" : "Upload"; tapped => { if root.mode == 2 { root.go-live(root.topic, ttl.text); } else { root.upload(root.mode, root.topic, ttl.text); } ttl.text = ""; } }
+                                    Text { text: root.cooldown; color: P.mut; font-size: 12px; wrap: word-wrap; } }
                                 Text { text: root.status; color: #ffd600; font-size: 14px; wrap: word-wrap; }
                                 Rectangle { height: 90px; } } }
                         if pg == 2: ScrollView {
                             VerticalLayout { padding: 12px; spacing: 10px;
-                                Section { text: "Earn"; }
-                                for e[i] in root.earn: Card { height: 74px; HorizontalLayout { padding: 12px; spacing: 10px;
-                                    VerticalLayout { alignment: center; horizontal-stretch: 1; Text { text: e.title; color: white; font-weight: 600; } Text { text: e.sub; color: P.mut; font-size: 12px; wrap: word-wrap; } }
-                                    if e.tag != "": Btn { width: 96px; height: 38px; text: e.tag; tapped => { root.act(2, i); } } } }
-                                Section { text: "Equipment"; }
-                                for g[i] in root.gear: Card { height: 64px; HorizontalLayout { padding: 12px; spacing: 10px;
-                                    VerticalLayout { alignment: center; horizontal-stretch: 1; Text { text: g.title; color: white; font-weight: 600; } Text { text: g.sub; color: P.mut; font-size: 12px; } }
-                                    Btn { width: 90px; height: 38px; text: g.tag; enabled: !g.flag; tapped => { root.act(0, i); } } } }
-                                Section { text: "Team"; }
-                                for t[i] in root.team: Card { height: 64px; HorizontalLayout { padding: 12px; spacing: 10px;
-                                    VerticalLayout { alignment: center; horizontal-stretch: 1; Text { text: t.title; color: white; font-weight: 600; } Text { text: t.sub; color: P.mut; font-size: 12px; } }
-                                    Btn { width: 90px; height: 38px; text: t.tag; enabled: !t.flag; tapped => { root.act(1, i); } } } }
+                                HorizontalLayout { spacing: 6px; for t[i] in ["Earn", "Gear", "Skills", "Decor"]: Chip { text: t; on: root.studio-tab == i; tapped => { root.studio-tab = i; } } }
+                                if root.studio-tab == 0: VerticalLayout { spacing: 10px;
+                                    Section { text: "Earn"; }
+                                    for e[i] in root.earn: Card { height: 74px; HorizontalLayout { padding: 12px; spacing: 10px;
+                                        VerticalLayout { alignment: center; horizontal-stretch: 1; Text { text: e.title; color: white; font-weight: 600; } Text { text: e.sub; color: P.mut; font-size: 12px; wrap: word-wrap; } }
+                                        if e.tag != "": Btn { width: 96px; height: 38px; text: e.tag; tapped => { root.act(2, i); } } } }
+                                    Section { text: "Team"; }
+                                    for t[i] in root.team: Card { height: 64px; HorizontalLayout { padding: 12px; spacing: 10px;
+                                        VerticalLayout { alignment: center; horizontal-stretch: 1; Text { text: t.title; color: white; font-weight: 600; } Text { text: t.sub; color: P.mut; font-size: 12px; } }
+                                        Btn { width: 90px; height: 38px; text: t.tag; enabled: !t.flag; tapped => { root.act(1, i); } } } } }
+                                if root.studio-tab == 1: VerticalLayout { spacing: 10px;
+                                    Section { text: "Equipment"; }
+                                    for g[i] in root.gear: Card { height: 64px; HorizontalLayout { padding: 12px; spacing: 10px;
+                                        VerticalLayout { alignment: center; horizontal-stretch: 1; Text { text: g.title; color: white; font-weight: 600; } Text { text: g.sub; color: P.mut; font-size: 12px; } }
+                                        Btn { width: 90px; height: 38px; text: g.tag; enabled: !g.flag; tapped => { root.act(0, i); } } } } }
+                                if root.studio-tab == 2: VerticalLayout { spacing: 10px;
+                                    Section { text: "Skills"; }
+                                    Text { text: root.skill-points; color: P.gold; font-size: 13px; wrap: word-wrap; }
+                                    for k[i] in root.skills: Card { height: 84px; VerticalLayout { padding: 12px; spacing: 4px;
+                                        HorizontalLayout { spacing: 10px; VerticalLayout { horizontal-stretch: 1; Text { text: k.title; color: white; font-weight: 600; } Text { text: k.sub; color: P.mut; font-size: 12px; } }
+                                            Btn { width: 80px; height: 36px; text: k.tag; enabled: !k.flag; tapped => { root.act(3, i); } } }
+                                        Bar { frac: k.frac; fill: P.gold; } } } }
+                                if root.studio-tab == 3: VerticalLayout { spacing: 10px;
+                                    Section { text: "Studio decor"; }
+                                    Text { text: "Small permanent bonuses for your channel."; color: P.mut; font-size: 12px; }
+                                    for d[i] in root.decor: Card { height: 64px; HorizontalLayout { padding: 12px; spacing: 10px;
+                                        VerticalLayout { alignment: center; horizontal-stretch: 1; Text { text: d.title; color: white; font-weight: 600; } Text { text: d.sub; color: P.mut; font-size: 12px; } }
+                                        Btn { width: 96px; height: 38px; text: d.tag; enabled: !d.flag; tapped => { root.act(4, i); } } } } }
                                 Text { text: root.status; color: #ffd600; font-size: 13px; wrap: word-wrap; }
                                 Rectangle { height: 90px; } } }
                         if pg == 3: ScrollView {
                             VerticalLayout { padding: 12px; spacing: 10px;
+                                Section { text: root.season-title; }
+                                Card { VerticalLayout { padding: 12px; spacing: 8px;
+                                    Text { text: root.season-sub; color: P.mut; font-size: 12px; wrap: word-wrap; }
+                                    for t[i] in root.season-tiers: HorizontalLayout { spacing: 10px;
+                                        VerticalLayout { horizontal-stretch: 1; alignment: center; Text { text: t.title; color: t.flag ? P.ok : white; font-weight: 600; } Text { text: t.sub; color: P.mut; font-size: 12px; } }
+                                        if t.tag != "": Btn { width: 84px; height: 34px; text: t.tag; tapped => { root.act(5, i); } } } } }
+                                Section { text: "Weekly rival race"; }
+                                Card { VerticalLayout { padding: 12px; spacing: 6px;
+                                    Text { text: root.race.title; color: white; font-weight: 600; wrap: word-wrap; }
+                                    Text { text: root.race.sub; color: P.mut; font-size: 12px; wrap: word-wrap; }
+                                    Bar { frac: root.race.frac; fill: P.gold; }
+                                    Text { text: root.race-rec; color: P.mut; font-size: 11px; } } }
                                 Section { text: "Creator rankings"; }
                                 Card { VerticalLayout { padding: 12px; spacing: 6px;
                                     for b in root.board: HorizontalLayout {
