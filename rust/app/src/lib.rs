@@ -294,7 +294,6 @@ pub fn run(dir: PathBuf) {
     cb!(on_live_act, |a, ui, k| { if k == 3 { extra::end_live(&mut a.st); say(a, "Stream ended"); do_save(a); } else if let Err(e) = extra::live_act(&mut a.st, k as usize) { say(a, e); } });
     cb!(on_pick, |a, ui, k, i| { if k == 0 { a.fmt = i as usize % 4 } else { a.topic = i as usize % 12 } });
     cb!(on_set_rate, |a, ui, i| { a.st.rate = i as usize % 4; });
-    cb!(on_rename, |a, ui, name| { let t = name.trim(); if !t.is_empty() { a.st.ch = t.chars().take(30).collect(); say(a, "Channel renamed"); do_save(a); } });
     cb!(on_setting, |a, ui, k, v| { match k { 0 => a.set.accent = v as usize % 6, 1 => a.set.amoled = v == 1, 2 => a.set.anim = v == 1, 3 => a.set.full_nums = v == 1,
         4 => a.set.autosave = v as usize % 3, 5 => a.set.auto_update = v == 1, 6 => a.set.theme = v as usize % 3, 9 => { do_save(a); say(a, "Saved"); } _ => {} }
         a.store.save_settings(&a.set); theme(&ui, &a.set); });
