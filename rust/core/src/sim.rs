@@ -170,10 +170,12 @@ pub fn upload(s: &mut State, fmt: Fmt, topic: usize, title: &str, thumb: usize) 
     Ok(id)
 }
 
+pub fn upgrade_cost(s: &State, i: usize) -> f64 { (UPGRADES[i.min(5)].1 * 2.2f64.powi(s.up[i.min(5)] as i32)).round() }
 pub fn buy_upgrade(s: &mut State, i: usize) -> Result<(), String> {
-    if i >= UPGRADES.len() || s.up[i] { return Err("Already owned".into()); }
-    if s.cash < UPGRADES[i].1 { return Err("Not enough cash".into()); }
-    s.cash -= UPGRADES[i].1; s.up[i] = true; Ok(())
+    if i >= UPGRADES.len() { return Err("Unknown item".into()); }
+    let c = upgrade_cost(s, i);
+    if s.cash < c { return Err(format!("Need ${:.0} more", c - s.cash)); }
+    s.cash -= c; s.up[i] += 1; Ok(())
 }
 pub fn apply_monetization(s: &mut State) -> bool { if s.eligible && s.applied_at == 0 { s.applied_at = s.t.max(1); true } else { false } }
 

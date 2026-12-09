@@ -33,7 +33,7 @@ pub struct Opts {
     pub ltype: usize, pub ldur: usize, pub lboost: [bool; 3],
 }
 impl Default for Opts { fn default() -> Self { Opts { mode: 0, vfmt: 0, style: 0, script: 0, hook: 0, boost: [false; 4], sstyle: 0, stext: 0, sboost: [false; 3], ltype: 0, ldur: 1, lboost: [false; 3] } } }
-impl Opts { pub fn video_fmt(&self) -> Fmt { [Fmt::Vlog, Fmt::Tutorial, Fmt::Gaming][self.vfmt % 3] } }
+impl Opts { pub fn video_fmt(&self) -> Fmt { [Fmt::Vlog, Fmt::Tutorial, Fmt::Gaming, Fmt::Podcast, Fmt::Documentary, Fmt::Review, Fmt::Compilation][self.vfmt % 7] } }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
