@@ -2,14 +2,11 @@
  {
   "v": "next",
   "d": "",
-  "t": "Offers, tutorial and video details",
+  "t": "Right-sized interface",
   "items": [
-   "Offers are back: collab requests, sponsorship deals and viewer drama arrive in the bell. Accept or decline them, or apologize or ignore the drama",
-   "The algorithm can now boost or hurt your reach by 15% for 3 days, and trending topics give +50% views",
-   "New seven-chapter tutorial that pays a reward for each chapter and a $1,000 bonus for finishing all of them. Replay it any time from You, Settings",
-   "Tap any video to see its full stats: views, likes, watch time, subscribers gained and lost, revenue, click-through rate and quality. You can delete a video there too",
-   "Boosters now work like the original: chapters and tags raise quality or click-through rate but add an hour before your next upload",
-   "Each version now gets a proper GitHub release with its notes and the APK, and the build number in Settings counts up from 1"
+   "The whole interface now scales to your screen, so text, buttons and cards are the right size on any phone",
+   "The top bar and bottom menu now respect the status bar and the gesture bar instead of using a fixed gap",
+   "Bigger tap targets for chips, bigger text fields and a roomier layout"
   ]
  }
 ]
