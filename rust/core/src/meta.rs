@@ -1,5 +1,5 @@
 //! Systems on top of the core sim: events, daily goals, honors, rivals, team, login streak, offline progress.
-use crate::{data::*, state::State};
+use crate::{data::*, state::{Ev, State}};
 
 pub const HIRES: [(&str, f64, &str); 4] = [
     ("Video Editor", 400., "+8 quality on every upload"), ("Thumbnail Artist", 300., "+0.8 click-through on every upload"),
@@ -85,14 +85,22 @@ pub fn hourly(s: &mut State) {
     } else if !s.goal_done && goals(s).iter().all(|g| g.have >= g.need) {
         s.goal_done = true; s.rb = s.rb.max(s.t + 24); s.note("Daily goals done: +25% views for 24 hours");
     }
-    // events: once a day around noon
+    // events: once a day around noon (offers you accept or decline, as in the original game)
     if s.t % 24 == 12 && !s.vids.is_empty() && s.rng.u() < if s.team.ag { 0.7 } else { 0.45 } {
-        match (s.rng.u() * if s.mon { 4. } else { 3. }) as u32 {
-            0 => { let tp = (s.rng.u() * 12.) as usize % 12; s.trend = Some((tp, s.t + 72)); s.note(format!("{} is trending. Make one now for +50% views", TOPICS[tp])); }
-            1 => { let m = s.rng.r(1.25, 1.6); s.alg = Some((m, s.t + 48)); s.note("The algorithm is favoring your channel for 2 days"); }
-            2 => { let bonus = (s.subs as f64 * s.rng.r(0.01, 0.04)).ceil() + 5.; s.subs += bonus as u64; s.note(format!("A creator collab sent you {} subscribers", bonus as u64)); }
-            _ => { let pay = ((50. + s.subs as f64 * 0.02).min(5_000.) * crate::extra::sponsor_mult(s)).round(); s.cash += pay; s.total_earned += pay; s.note(format!("Sponsor deal paid ${:.0}", pay)); }
+        let mut ks: Vec<u8> = vec![0, 3, 4];
+        if s.mon { ks.push(1); }
+        if s.vids.len() >= 3 && s.subs >= 20 { ks.push(2); }
+        let k = ks[(s.rng.u() * ks.len() as f64) as usize % ks.len()];
+        s.eid += 1; let id = s.eid; let t = s.t;
+        match k {
+            2 => { let x = DRAMA[(s.rng.u() * DRAMA.len() as f64) as usize % DRAMA.len()].to_string(); s.ev.insert(0, Ev { id, k, x, g: 0., t, s: 0 }); s.note("A viewer is calling you out. Check the bell"); }
+            0 => { let g = (10. + s.subs as f64 * 0.03).round(); s.ev.insert(0, Ev { id, k, x: format!("A creator wants to collab with you. Accepting could bring about {} new subscribers.", g as u64), g, t, s: 0 }); s.note("New collab request"); }
+            1 => { let g = (50. + s.subs as f64 * 0.15).round(); s.ev.insert(0, Ev { id, k, x: format!("A brand offers ${} to feature their product on your channel.", g as u64), g, t, s: 0 }); s.note("New sponsorship offer"); }
+            3 => { let tp = (s.rng.u() * 12.) as usize % 12; s.trend = Some((tp, s.t + 72)); s.note(format!("{} is trending. Videos about it get +50% views for 3 days", TOPICS[tp])); }
+            _ => { let up = s.rng.u() < 0.5; s.alg = Some((if up { 1.15 } else { 0.85 }, s.t + 72));
+                s.note(if up { "The algorithm is favoring your channel for 3 days" } else { "An algorithm change is hurting reach for 3 days" }); }
         }
+        s.ev.truncate(10);
     }
     if s.t % 24 == 0 { crate::extra::race_daily(s); }
     // honors every 5 hours
@@ -118,4 +126,41 @@ pub fn away(s: &mut State, now_secs: u64) -> u32 {
     let hours = (((now_secs - last) as f64 / RATES[s.rate.min(3)].1).floor() as u32).min(1800);
     for _ in 0..hours { crate::sim::tick(s); }
     hours
+}
+
+pub const DRAMA: [&str; 3] = ["A viewer posted a long video calling out your latest upload. People are taking sides in the comments.",
+    "A clip of you from an old video is going around and people are asking you to respond.",
+    "Someone says your thumbnails are misleading, and the thread is getting big."];
+
+/// Answer an event. choice 1 = accept / apologize, 2 = decline / ignore. Returns a message for the toast.
+pub fn event_reply(s: &mut State, id: u32, choice: u8) -> Result<String, String> {
+    let Some(i) = s.ev.iter().position(|e| e.id == id) else { return Err("That offer is gone".into()) };
+    if s.ev[i].s != 0 { return Err("Already answered".into()); }
+    s.ev[i].s = choice; let e = s.ev[i].clone();
+    Ok(match (e.k, choice) {
+        (2, c) => { let loss = ((s.subs as f64 * if c == 1 { 0.003 } else { 0.012 }).floor() as u64).max(1).min(s.subs); s.subs -= loss;
+            if c == 2 { s.alg = Some((0.9, s.t + 48)); }
+            format!("{} {} subscribers", if c == 1 { "You apologized and lost" } else { "The backlash cost you" }, loss) }
+        (0, 1) => { s.subs += e.g as u64; format!("Collab done: +{} subscribers", e.g as u64) }
+        (1, 1) => { s.cash += e.g; s.total_earned += e.g; format!("Sponsorship paid ${}", e.g as u64) }
+        _ => "Declined".into(),
+    })
+}
+
+// ---------- tutorial ----------
+pub const TUTORIAL: [(&str, &str, f64); 7] = [
+    ("Your first video", "Open Create, pick a format and a topic, then upload. Quality comes from your equipment, effort and a bit of luck.", 100.),
+    ("Growing your channel", "Upload regularly and keep quality up. Studio shows views, watch hours and where viewers come from.", 100.),
+    ("Making money", "At 500 subscribers and 3,000 public watch hours, apply for monetization in the Career hub (the briefcase). Ads then pay per view.", 150.),
+    ("Live streaming", "From 50 subscribers you can go live in Create. Chat with viewers, give shout-outs and use boosters for more viewers and Super Chats.", 150.),
+    ("Career hub", "The briefcase holds daily goals, honors, seasons and weekly races. Finish all three daily goals for a views boost.", 150.),
+    ("Risks and realism", "Weak videos and long breaks make viewers leave. Offers in the bell can come with drama, so read them before you answer.", 150.),
+    ("Make it yours", "Rename your channel and pick a banner in You, and change the theme and accent colour in Settings.", 200.),
+];
+/// Finish a tutorial chapter once. Returns the cash reward paid (the last chapter adds a bonus).
+pub fn tut_finish(s: &mut State, ch: usize) -> f64 {
+    if ch >= 7 || s.tut_done & (1 << ch) != 0 { return 0.; }
+    s.tut_done |= 1 << ch; let mut r = TUTORIAL[ch].2;
+    if s.tut_done == 127 { r += 1000.; s.note("Tutorial complete: $1,000 bonus"); }
+    s.cash += r; s.total_earned += r; r
 }

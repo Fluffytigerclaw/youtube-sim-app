@@ -2,15 +2,14 @@
  {
   "v": "next",
   "d": "",
-  "t": "Your original look, now in Rust",
+  "t": "Offers, tutorial and video details",
   "items": [
-   "The interface is back to the classic YouTube Sim look: top bar with balance, career hub, settings and notifications, and the Home / Shorts / Studio / Create / Shop / You tabs",
-   "Home has your channel banner, avatar, tabs, search and the All / Popular / Latest / Trending filters with big thumbnails",
-   "Studio has Dashboard, Realtime, Content, Analytics and Community tabs with a live chart",
-   "Create has the format grid with all 7 formats (Vlog, Tutorial, Gaming, Podcast, Documentary, Review, Compilation), a live preview, presets, boosters, Short options and Live streaming",
-   "Shop has levelled equipment with the original prices, decor, skills and the real team hires",
-   "Light, dark or automatic theme, six accent colours, and the main menu with three save slots stays",
-   "Your update log keeps counting up from 2.3.0"
+   "Offers are back: collab requests, sponsorship deals and viewer drama arrive in the bell. Accept or decline them, or apologize or ignore the drama",
+   "The algorithm can now boost or hurt your reach by 15% for 3 days, and trending topics give +50% views",
+   "New seven-chapter tutorial that pays a reward for each chapter and a $1,000 bonus for finishing all of them. Replay it any time from You, Settings",
+   "Tap any video to see its full stats: views, likes, watch time, subscribers gained and lost, revenue, click-through rate and quality. You can delete a video there too",
+   "Boosters now work like the original: chapters and tags raise quality or click-through rate but add an hour before your next upload",
+   "Each version now gets a proper GitHub release with its notes and the APK, and the build number in Settings counts up from 1"
   ]
  }
 ]
