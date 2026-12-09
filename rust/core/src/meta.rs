@@ -2,8 +2,8 @@
 use crate::{data::*, state::State};
 
 pub const HIRES: [(&str, f64, &str); 4] = [
-    ("Editor", 600., "+8 video quality"), ("Thumbnail artist", 500., "+0.8 click-through rate"),
-    ("Community manager", 400., "Fewer subscribers drift away"), ("Agent", 900., "More events and deals"),
+    ("Video Editor", 400., "+8 quality on every upload"), ("Thumbnail Artist", 300., "+0.8 click-through on every upload"),
+    ("Community Manager", 600., "Fewer subscribers drift away"), ("Brand Agent", 800., "Brings more sponsorship offers and events"),
 ];
 /// real seconds per game hour for each speed setting (Real, Fast, Faster, Turbo)
 pub const RATES: [(&str, f64); 4] = [("Real time", 3600.), ("1 min/hr", 60.), ("10 s/hr", 10.), ("1 s/hr", 1.)];
@@ -36,7 +36,7 @@ pub const HONORS: &[Honor] = &[
     ("mon", "Monetized", "Get monetization approved", |s| s.mon),
     ("cash1k", "Four figures", "Earn $1,000 in total", |s| s.total_earned >= 1_000.),
     ("cash100k", "Six figures", "Earn $100,000 in total", |s| s.total_earned >= 100_000.),
-    ("gear", "Fully equipped", "Own all equipment", |s| s.up.iter().all(|b| *b)),
+    ("gear", "Fully equipped", "Own all equipment", |s| s.up.iter().all(|l| *l >= 1)),
     ("team", "Dream team", "Hire your whole team", |s| team_count(s) == 4),
     ("lib25", "Back catalog", "Have 25 videos", |s| s.vids.len() >= 25),
     ("lib100", "Prolific", "Have 100 videos", |s| s.vids.len() >= 100),
@@ -98,12 +98,6 @@ pub fn hourly(s: &mut State) {
     // honors every 5 hours
     if s.t % 5 == 0 {
         for h in HONORS { if !s.honors.iter().any(|x| x == h.0) && (h.3)(s) { s.honors.push(h.0.into()); let m = format!("Honor unlocked: {}", h.1); s.note(m); s.cash += 25.; } }
-    }
-    // weekly wages for the team (each hire costs 15% of price per 30 days)
-    if s.t > 0 && s.t % 720 == 0 {
-        let w: f64 = [s.team.ed, s.team.ta, s.team.cm, s.team.ag].iter().zip(HIRES).filter(|(b, _)| **b).map(|(_, h)| h.1 * 0.15).sum();
-        if w > 0. { s.cash -= w; s.note(format!("Paid team wages: ${:.0}", w)); }
-        if s.mon { let tax = s.cash.max(0.) * 0.0; s.cash -= tax; }
     }
 }
 

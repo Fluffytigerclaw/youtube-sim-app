@@ -10,7 +10,7 @@ use store::{Settings, Status, Store, SLOTS};
 use update::Updater;
 
 const FMTS: [Fmt; 4] = [Fmt::Short, Fmt::Vlog, Fmt::Tutorial, Fmt::Gaming];
-const ACCENTS: [(&str, u8, u8, u8); 5] = [("Red", 224, 43, 32), ("Blue", 47, 125, 246), ("Green", 34, 181, 115), ("Purple", 142, 92, 245), ("Orange", 255, 138, 31)];
+const ACCENTS: [(&str, u8, u8, u8); 6] = [("Red", 255, 0, 0), ("Blue", 6, 95, 212), ("Green", 29, 185, 84), ("Purple", 142, 68, 255), ("Orange", 255, 140, 0), ("Pink", 255, 45, 135)];
 static FULL: AtomicBool = AtomicBool::new(false);
 
 fn now() -> u64 { SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0) }
@@ -37,16 +37,16 @@ struct App_ {
     st: State, slot: usize, store: Store, set: Settings, up: Updater, status: String, toast_until: u64,
     fmt: usize, topic: usize, slot_msg: String, pending: Option<(char, usize, u64)>, wipe_at: u64, crash_text: String,
     settings_from: i32, snapshot: Option<State>, last_save: u64, safe_mode: bool,
+    home_tab: usize, filter: usize, query: String, c_filter: usize, c_sort: usize, cquery: String, last_cash: f64, cash_up_until: u64,
 }
 
 fn theme(ui: &App, set: &Settings) {
     let p = ui.global::<P>();
-    let a = ACCENTS[set.accent.min(4)];
+    let a = ACCENTS[set.accent.min(5)];
     p.set_red(Color::from_rgb_u8(a.1, a.2, a.3));
-    if set.amoled { p.set_bg(Color::from_rgb_u8(0, 0, 0)); p.set_card(Color::from_rgb_u8(18, 18, 20)); p.set_card2(Color::from_rgb_u8(30, 30, 33)); p.set_nav(Color::from_rgb_u8(0, 0, 0)); }
-    else { p.set_bg(Color::from_rgb_u8(15, 15, 15)); p.set_card(Color::from_rgb_u8(28, 28, 30)); p.set_card2(Color::from_rgb_u8(39, 39, 41)); p.set_nav(Color::from_rgb_u8(21, 21, 23)); }
+    p.set_theme(set.theme as i32); p.set_amoled(set.amoled);
     p.set_dur(if set.anim { 260 } else { 0 });
-    ui.set_s_accent(set.accent as i32); ui.set_s_amoled(set.amoled); ui.set_s_anim(set.anim); ui.set_s_full(set.full_nums);
+    ui.set_s_theme(set.theme as i32); ui.set_s_accent(set.accent as i32); ui.set_s_amoled(set.amoled); ui.set_s_anim(set.anim); ui.set_s_full(set.full_nums);
     ui.set_s_autosave(set.autosave as i32); ui.set_s_autoupd(set.auto_update);
     FULL.store(set.full_nums, Ordering::Relaxed);
 }
@@ -63,69 +63,122 @@ fn slot_items(a: &App_) -> Vec<Item> {
     }).collect()
 }
 
+fn topic_col(t: usize) -> Color { Color::from_hsva((t as f32 * 30. + 8.) % 360., 0.72, 0.9, 1.0) }
+fn clen(v: &ytsim_core::Video) -> String { if v.live { format!("{}:00", v.len as u32) } else if v.fmt.is_short() { "0:30".into() } else { format!("{}:00", v.len as u32) } }
+fn vitem(v: &ytsim_core::Video, now_t: u32, likes: bool) -> Item {
+    let meta = if likes { format!("{} views · {} likes", n(v.views as f64), n(v.likes)) } else { format!("{} views · {}{}", n(v.views as f64), age_h(v.t, now_t), if v.live { " · Live" } else { "" }) };
+    Item { title: v.title.clone().into(), sub: meta.into(), frac: (v.q / 100.) as f32, flag: v.viral || v.q >= 70., col: topic_col(v.topic), tag: clen(v).into(),
+        big: TOPICS[v.topic % 12].to_uppercase().into(), kind: if v.live { 2 } else if v.fmt.is_short() { 1 } else { 0 }, id: v.id as i32 }
+}
+fn quality_label(q: f64) -> &'static str { if q < 30. { "Rough" } else if q < 50. { "Okay" } else if q < 65. { "Decent" } else if q < 80. { "Good" } else if q < 92. { "Great" } else { "Masterpiece" } }
+fn chart(h: &[u64]) -> String {
+    let h: Vec<f64> = h.iter().rev().take(48).rev().map(|x| *x as f64).collect();
+    if h.len() < 2 { return "M 0 38 L 100 38".into(); }
+    let mx = h.iter().cloned().fold(1., f64::max);
+    h.iter().enumerate().map(|(i, v)| format!("{} {:.1} {:.1}", if i == 0 { "M" } else { "L" }, i as f64 * 100. / (h.len() - 1) as f64, 38. - v / mx * 36.)).collect::<Vec<_>>().join(" ")
+}
+fn need(cash: f64, c: f64) -> (String, bool) { if cash >= c { (format!("${}", n(c)), false) } else { (format!("Need ${} more", n((c - cash).ceil())), true) } }
+
 fn refresh(ui: &App, a: &App_) {
     let s = &a.st;
     ui.set_channel(s.ch.clone().into());
-    let handle: String = s.ch.chars().filter(|c| c.is_alphanumeric()).collect::<String>().to_lowercase();
+    ui.set_ch_initial(s.ch.chars().next().map(|c| c.to_uppercase().to_string()).unwrap_or_else(|| "M".into()).into());
+    let handle: String = if s.handle.is_empty() { s.ch.chars().filter(|c| c.is_alphanumeric()).collect::<String>().to_lowercase() } else { s.handle.clone() };
     ui.set_handle(format!("@{}", if handle.is_empty() { "channel".into() } else { handle }).into());
     ui.set_subs(n(s.subs as f64).into()); ui.set_views(n(s.views as f64).into()); ui.set_hours(n(s.hours).into());
-    ui.set_cash(money(s.cash).into()); ui.set_rank(format!("#{}", meta::rank(s)).into());
-    ui.set_streak(if s.streak > 0 { format!("🔥 {} day streak", s.streak) } else { String::new() }.into());
+    ui.set_cash(money(s.cash).into()); ui.set_cash_up(a.cash_up_until > now()); ui.set_rank(format!("#{}", meta::rank(s)).into());
+    ui.set_vcount(n(s.vids.len() as f64).into());
+    ui.set_streak_days(s.streak as i32); ui.set_streak_text(format!("{} day streak", s.streak).into());
+    ui.set_notif_count(s.notes.iter().filter(|(t, _)| *t >= s.seen_t).count().min(99) as i32);
+    ui.set_banner(s.banner as i32); ui.set_tip_on(!a.set.tip_seen);
     ui.set_rate(s.rate as i32); ui.set_status(a.status.clone().into());
     ui.set_version(format!("Version {} (build {})", bridge::version_name(), bridge::version_code()).into());
     ui.set_menu_ver(format!("Version {}", bridge::version_name()).into());
+    ui.set_topic(a.topic as i32);
+
+    // ---- home / shorts / studio lists
+    let q = a.query.to_lowercase(); let cq = a.cquery.to_lowercase();
+    let mut home: Vec<&ytsim_core::Video> = s.vids.iter().filter(|v| (q.is_empty() || v.title.to_lowercase().contains(&q))
+        && match a.home_tab { 1 => !v.fmt.is_short() && !v.live, 2 => v.fmt.is_short(), 3 => v.live, _ => true }).collect();
+    match a.filter { 1 => home.sort_by(|x, y| y.views.cmp(&x.views)), 2 => home.sort_by(|x, y| y.t.cmp(&x.t)),
+        3 => home.sort_by(|x, y| { let f = |v: &ytsim_core::Video| v.views as f64 / (s.t.saturating_sub(v.t) as f64 + 24.); f(y).partial_cmp(&f(x)).unwrap() }), _ => {} }
+    ui.set_home_tab(a.home_tab as i32); ui.set_filter(a.filter as i32);
+    ui.set_videos(model(home.iter().take(30).map(|v| vitem(v, s.t, false)).collect()));
+    ui.set_shorts_list(model(s.vids.iter().filter(|v| v.fmt.is_short()).take(30).map(|v| vitem(v, s.t, true)).collect()));
+    let mut cont: Vec<&ytsim_core::Video> = s.vids.iter().filter(|v| (cq.is_empty() || v.title.to_lowercase().contains(&cq))
+        && match a.c_filter { 1 => !v.fmt.is_short() && !v.live, 2 => v.fmt.is_short(), 3 => v.live, _ => true }).collect();
+    match a.c_sort { 1 => cont.sort_by(|x, y| y.views.cmp(&x.views)), 2 => cont.sort_by(|x, y| y.likes.partial_cmp(&x.likes).unwrap()), _ => {} }
+    ui.set_c_filter(a.c_filter as i32); ui.set_c_sort(a.c_sort as i32);
+    ui.set_content(model(cont.iter().take(60).map(|v| vitem(v, s.t, true)).collect()));
+    let (sg, sl): (f64, f64) = s.vids.iter().fold((0., 0.), |t, v| (t.0 + v.sg, t.1 + v.sl));
+    ui.set_chart_path(chart(&s.hist).into());
+    ui.set_rt_subs(n(s.subs as f64).into());
+    ui.set_rt_watch(if let Some(l) = &s.live { n(l.ccv) } else { n(*s.hist.last().unwrap_or(&0) as f64) }.into());
+    ui.set_st_views(n(s.views as f64).into()); ui.set_st_hours(format!("{:.1}", s.hours).into());
+    ui.set_st_subs(format!("{:+}", (sg - sl).round() as i64).into()); ui.set_st_subs_sub(format!("{} gained · {} lost", n(sg), n(sl)).into());
+    ui.set_st_rev(format!("${}", money(s.total_earned)).into()); ui.set_st_likes(n(s.vids.iter().map(|v| v.likes).sum::<f64>()).into());
+    let (ta, tb, tc) = s.vids.iter().fold((0., 0., 0.), |t, v| (t.0 + v.tsub, t.1 + v.tbr, t.2 + v.tsr)); let tt = (ta + tb + tc).max(1.);
+    ui.set_traffic(model(vec![("Subscribers", ta), ("Browse and suggested", tb), ("Search", tc)].into_iter().map(|(nm, x)| Item { title: nm.into(), sub: format!("{:.0}%", x / tt * 100.).into(), frac: (x / tt) as f32, ..Default::default() }).collect()));
+    let mut top: Vec<&ytsim_core::Video> = s.vids.iter().collect(); top.sort_by(|x, y| y.views.cmp(&x.views));
+    ui.set_top_videos(model(top.iter().take(3).filter(|v| v.views > 0).map(|v| vitem(v, s.t, true)).collect()));
+
+    // ---- create
     let o = &s.opts; let mode = o.mode.min(2);
     ui.set_mode(mode as i32); ui.set_vfmt(o.vfmt as i32); ui.set_style(o.style as i32); ui.set_script(o.script as i32); ui.set_hook(o.hook as i32); ui.set_effort(s.effort as i32);
     ui.set_sstyle(o.sstyle as i32); ui.set_stext(o.stext as i32); ui.set_ltype(o.ltype as i32); ui.set_ldur(o.ldur as i32);
+    ui.set_vfmts(model(FORMATS.iter().skip(1).map(|f| item(f.0, format!("{} min", f.1 as u32))).collect()));
     ui.set_boost_items(model(extra::BOOSTERS.iter().enumerate().map(|(i, (t, d))| Item { title: (*t).into(), sub: (*d).into(), flag: o.boost[i], ..Default::default() }).collect()));
     ui.set_sboost_items(model(extra::SHORT_BOOST.iter().enumerate().map(|(i, (t, d))| Item { title: (*t).into(), sub: (*d).into(), flag: o.sboost[i], ..Default::default() }).collect()));
     ui.set_lboost_items(model(extra::LIVE_BOOST.iter().enumerate().map(|(i, (t, d, c))| Item { title: (*t).into(), sub: format!("{d} · ${c}").into(), flag: o.lboost[i], ..Default::default() }).collect()));
-    ui.set_quality(format!("{:.0} / 100", extra::expected_quality_mode(s, mode)).into());
+    let eq = extra::expected_quality_mode(s, mode);
+    ui.set_quality(format!("{:.0}", eq).into()); ui.set_pv_frac((eq / 100.) as f32); ui.set_pv_label(quality_label(eq).into());
+    ui.set_pv_col(topic_col(a.topic)); ui.set_pv_big(TOPICS[a.topic % 12].to_uppercase().into());
+    let vf = o.video_fmt();
+    ui.set_pv_fmt(match mode { 0 => FORMATS[vf.idx()].0.to_string(), 1 => "Short".into(), _ => format!("Live · {}", extra::LIVE_TYPES[o.ltype % 5].0) }.into());
+    ui.set_pv_len(match mode { 0 => format!("{}:00", FORMATS[vf.idx()].1 as u32), 1 => "0:30".into(), _ => "LIVE".into() }.into());
     ui.set_breakdown(model(extra::quality_parts(s, mode).into_iter().filter(|p| p.1.abs() > 0.001).map(|p| item(p.0, format!("{:+.1}", p.1))).collect()));
     let cd = if mode == 2 { extra::live_cooldown(s) } else { sim::cooldown(s, mode == 1) };
-    ui.set_cooldown(if cd > 0 { format!("Next one of this kind in {cd} game hours") } else if mode == 2 && s.subs < 50 { "Live unlocks at 50 subscribers".into() } else { "Ready".into() }.into());
+    ui.set_cooldown(if cd > 0 { format!("Ready again in {cd} hours.") } else if mode == 2 && s.subs < 50 { "Live unlocks at 50 subscribers".into() } else { "Ready to upload.".into() }.into());
     if let Some(l) = &s.live {
         ui.set_live_on(true); ui.set_live_title(l.title.clone().into());
         ui.set_live_time(format!("{}:{:02} of {} min", l.el / 60, l.el % 60, l.dur / 60).into());
         ui.set_live_viewers(n(l.ccv).into()); ui.set_live_peak(n(l.pk as f64).into()); ui.set_live_subs(n(l.subs).into()); ui.set_live_rev(format!("${:.0}", l.rev).into()); ui.set_live_hype(format!("{:.2}x", l.hype).into());
         ui.set_chat(model(l.msgs.iter().rev().take(25).rev().map(|m| Item { title: m.0.clone().into(), sub: m.1.clone().into(), flag: m.2 > 0., ..Default::default() }).collect()));
     } else { ui.set_live_on(false); }
+
+    // ---- shop
+    ui.set_gear(model(UPGRADES.iter().enumerate().map(|(i, (name, _))| { let c = sim::upgrade_cost(s, i); let (t, dis) = need(s.cash, c);
+        Item { title: (*name).into(), big: format!("Lv {}", s.up[i]).into(), sub: "Boosts video quality. Costs cash, so monetize first.".into(), flag: dis, tag: if dis { t } else { format!("Upgrade {t}") }.into(), ..Default::default() } }).collect()));
+    ui.set_team(model(meta::HIRES.iter().enumerate().map(|(i, (name, c, fx))| { let has = [s.team.ed, s.team.ta, s.team.cm, s.team.ag][i]; let (t, dis) = need(s.cash, *c);
+        Item { title: (*name).into(), sub: (*fx).into(), flag: has || dis, tag: if has { "Hired".to_string() } else if dis { t } else { format!("Hire {t}") }.into(), ..Default::default() } }).collect()));
+    ui.set_decor(model(extra::DECOR.iter().enumerate().map(|(i, (t, c, d))| { let (tg, dis) = need(s.cash, *c);
+        Item { title: (*t).into(), sub: (*d).into(), flag: s.decor[i] || dis, tag: if s.decor[i] { "Owned".to_string() } else if dis { tg } else { format!("Buy {tg}") }.into(), ..Default::default() } }).collect()));
     ui.set_skill_points(format!("{} skill points to spend. You earn one for every 60 XP; XP comes from uploads and streams. ({} XP so far)", s.skl.sp, s.skl.xp).into());
     ui.set_skills(model(extra::SKILLS.iter().enumerate().map(|(i, (t, d))| { let lv = s.skl.lv[i]; Item { title: format!("{t}  ·  level {lv}").into(), sub: (*d).into(), frac: lv as f32 / extra::SKILL_MAX as f32,
-        flag: lv >= extra::SKILL_MAX, tag: if lv >= extra::SKILL_MAX { "Max".into() } else { "Level up".into() }, ..Default::default() } }).collect()));
-    ui.set_decor(model(extra::DECOR.iter().enumerate().map(|(i, (t, c, d))| Item { title: (*t).into(), sub: (*d).into(), flag: s.decor[i], tag: if s.decor[i] { "Owned".into() } else { format!("${}", n(*c)).into() }, ..Default::default() }).collect()));
-    { let (yy, mm) = ymd(now()); let (_, sname, tk) = extra::season_of(mm, yy);
-      ui.set_season_title(sname.into());
-      ui.set_season_sub(format!("Every video, Short or stream gives you a token. You have {} {tk}. The event follows the real calendar.", s.season.tokens).into());
-      ui.set_season_tiers(model(extra::SEASON_TIERS.iter().enumerate().map(|(i, (need, cash))| { let got = s.season.claimed & (1 << i) != 0;
-          Item { title: format!("{need} {tk}").into(), sub: if got { "Claimed".to_string() } else { format!("Reward ${} · {}/{}", n(*cash), s.season.tokens.min(*need), need) }.into(), flag: got,
-              tag: if !got && s.season.tokens >= *need { "Claim".into() } else { "".into() }, ..Default::default() } }).collect())); }
-    ui.set_race(match &s.race { Some(c) => { let gain = s.subs.saturating_sub(c.base); let left = (c.d0 + 7).saturating_sub(s.t / 24);
-            Item { title: format!("Race against {}", c.rv).into(), sub: format!("Gain {} subscribers in 7 game days. You have {} so far. {left} days left.", n(c.tgt as f64), n(gain as f64)).into(), frac: (gain as f64 / c.tgt as f64) as f32, ..Default::default() } }
-        None => item("No race yet", "Upload a video and a race against a rival starts. Each race lasts 7 game days.") });
-    ui.set_race_rec(format!("Record: {} wins from {} races · {} prestige points", s.race_w, s.race_n, s.pp).into());
-    ui.set_fmt(a.fmt as i32); ui.set_topic(a.topic as i32);
+        flag: lv >= extra::SKILL_MAX || s.skl.sp == 0, tag: if lv >= extra::SKILL_MAX { "Max".into() } else if s.skl.sp == 0 { "Need a skill point".into() } else { "Level up".into() }, ..Default::default() } }).collect()));
 
-    ui.set_videos(model(s.vids.iter().take(25).map(|v| {
-        let col = Color::from_hsva((v.topic as f32 * 30. + 10.) % 360., 0.65, 0.85, 1.0);
-        Item { title: v.title.clone().into(), sub: format!("{} views · {} {}", n(v.views as f64), age_h(v.t, s.t), if v.viral { "· 🔥 viral" } else { "" }).into(),
-            frac: (v.q / 100.) as f32, flag: v.viral, col, tag: if v.fmt.is_short() { "SHORT".into() } else { format!("{}:00", v.len as u32).into() } }
-    }).collect()));
+    // ---- hub
     ui.set_goals(model(meta::goals(s).into_iter().map(|g| { let d = g.have >= g.need;
         Item { title: g.text.into(), sub: format!("{} / {}", n(g.have.min(g.need)), n(g.need)).into(), frac: (g.have / g.need) as f32, flag: d, ..Default::default() } }).collect()));
-    ui.set_notes(model(s.notes.iter().take(8).map(|(t, x)| item(format!("Day {} · {x}", t / 24 + 1), "")).collect()));
-    ui.set_gear(model(UPGRADES.iter().enumerate().map(|(i, (name, c))| Item { title: (*name).into(),
-        sub: "Raises video quality and ad pay".into(), flag: s.up[i], tag: if s.up[i] { "Owned".into() } else { format!("${c}").into() }, ..Default::default() }).collect()));
-    ui.set_team(model(meta::HIRES.iter().enumerate().map(|(i, (name, c, fx))| { let has = [s.team.ed, s.team.ta, s.team.cm, s.team.ag][i];
-        Item { title: (*name).into(), sub: format!("{fx} · wage ${:.0}/month", c * 0.15).into(), flag: has, tag: if has { "Hired".into() } else { format!("${c}").into() }, ..Default::default() } }).collect()));
+    ui.set_notes(model(s.notes.iter().take(30).map(|(t, x)| item(format!("Day {} · {x}", t / 24 + 1), "")).collect()));
     let elig = s.eligible && s.applied_at == 0 && !s.mon;
     ui.set_earn(model(vec![if s.mon { item("Monetization", "Approved. New videos earn ad money.") }
         else if s.applied_at > 0 { item("Monetization", "Application under review (about a day)") }
         else { Item { title: "Monetization".into(), sub: format!("Needs 500 subs ({}), 3,000 public watch hours ({}) and 3 uploads in 90 days", n(s.subs as f64), n(s.hrs_l)).into(), tag: if elig { "Apply".into() } else { "".into() }, ..Default::default() } }]));
     ui.set_honors(model(meta::HONORS.iter().map(|h| { let on = s.honors.iter().any(|x| x == h.0); Item { title: h.1.into(), sub: h.2.into(), flag: on, ..Default::default() } }).collect()));
     ui.set_board(model(meta::leaderboard(s).into_iter().enumerate().map(|(i, (name, subs, me))| Item { title: format!("{}. {}{}", i + 1, name, if me { " (you)" } else { "" }).into(), sub: n(subs).into(), flag: me, ..Default::default() }).collect()));
+    { let (yy, mm) = ymd(now()); let (_, sname, tk) = extra::season_of(mm, yy);
+      ui.set_season_title(sname.into());
+      ui.set_season_sub(format!("Every video, Short or stream gives you a token. You have {} {tk}. The event follows the real calendar.", s.season.tokens).into());
+      ui.set_season_tiers(model(extra::SEASON_TIERS.iter().enumerate().map(|(i, (need_, cash))| { let got = s.season.claimed & (1 << i) != 0;
+          Item { title: format!("{need_} {tk}").into(), sub: if got { "Claimed".to_string() } else { format!("Reward ${} · {}/{}", n(*cash), s.season.tokens.min(*need_), need_) }.into(), flag: got,
+              tag: if !got && s.season.tokens >= *need_ { "Claim".into() } else { "".into() }, ..Default::default() } }).collect())); }
+    ui.set_race(match &s.race { Some(c) => { let gain = s.subs.saturating_sub(c.base); let left = (c.d0 + 7).saturating_sub(s.t / 24);
+            Item { title: format!("Race against {}", c.rv).into(), sub: format!("Gain {} subscribers in 7 game days. You have {} so far. {left} days left.", n(c.tgt as f64), n(gain as f64)).into(), frac: (gain as f64 / c.tgt as f64) as f32, ..Default::default() } }
+        None => item("No race yet", "Upload a video and a race against a rival starts. Each race lasts 7 game days.") });
+    ui.set_race_rec(format!("Record: {} wins from {} races · {} prestige points", s.race_w, s.race_n, s.pp).into());
 
-    // menu
+    // ---- menu and slots
     let last = a.set.last_slot; let li = if last > 0 { Some(a.store.info(last)) } else { None };
     let can = li.as_ref().map_or(false, |i| matches!(i.status, Status::Verified | Status::Recovered));
     ui.set_can_continue(can);
@@ -135,7 +188,7 @@ fn refresh(ui: &App, a: &App_) {
     ui.set_crash_log(a.crash_text.clone().into());
     ui.set_confirm_wipe(a.wipe_at > now());
 
-    // updater
+    // ---- updater
     let u = &a.up;
     ui.set_upd(if u.dialog { 2 } else if u.banner() { 1 } else { 0 });
     if let Some(i) = &u.info {
@@ -144,9 +197,8 @@ fn refresh(ui: &App, a: &App_) {
         ui.set_upd_title(if u.history_view { format!("You have {cur}") } else { format!("Version {}  ({} → {})", i.name, cur, i.name) }.into());
         let mb = if i.size > 0 { format!(" · {:.1} MB download", i.size as f64 / 1e6) } else { String::new() };
         ui.set_upd_sub(format!("{} → {}{}", cur, i.name, mb).into());
-        let newest = i.versions.first();
         let mut notes = i.notes.clone();
-        if let Some(v) = newest { if !v.items.is_empty() { notes += "\n\nHighlights\n"; for it in v.items.iter().take(5) { notes += &format!("• {it}\n"); } } }
+        if let Some(v) = i.versions.first() { if !v.items.is_empty() { notes += "\n\nHighlights\n"; for it in v.items.iter().take(5) { notes += &format!("• {it}\n"); } } }
         notes += "\nYour save is kept. The app downloads the update, checks it, then asks Android to install it. Nothing is installed without your confirmation.";
         ui.set_upd_notes(notes.into());
         ui.set_upd_items(model(i.versions.iter().map(|v| Item { title: format!("{}  ·  {}", v.v, v.d).into(), tag: v.t.clone().into(),
@@ -171,6 +223,7 @@ fn start_game(a: &mut App_, ui: &App, slot: usize, mut st: State) {
     a.st = st; a.slot = slot; a.set.last_slot = slot; a.store.save_settings(&a.set); a.snapshot = Some(a.st.clone());
     if let Some(m) = meta::login(&mut a.st, now() / 86400) { say(a, m); } else if h > 0 { say(a, format!("While you were away: {h} game hours passed")); }
     { let (yy, mm) = ymd(now()); extra::season_sync(&mut a.st, mm, yy); }
+    ui.set_yname(a.st.ch.clone().into()); ui.set_yhandle(a.st.handle.clone().into()); ui.set_ydesc(a.st.desc.clone().into()); ui.set_vtitle("".into());
     a.slot_msg.clear(); do_save(a); ui.set_page(0); ui.set_screen(1);
 }
 
@@ -181,19 +234,19 @@ pub fn run(dir: PathBuf) {
     let set = store.settings();
     let crash_text = store.crash_log();
     let mut a = App_ { st: State::new(1), slot: 0, store, set, up: Updater::new(), status: String::new(), toast_until: 0, fmt: 1, topic: 0, slot_msg: String::new(),
-        pending: None, wipe_at: 0, crash_text: String::new(), settings_from: 0, snapshot: None, last_save: 0, safe_mode: boots >= 3 };
+        pending: None, wipe_at: 0, crash_text: String::new(), settings_from: 0, snapshot: None, last_save: 0, safe_mode: boots >= 3,
+        home_tab: 0, filter: 0, query: String::new(), c_filter: 0, c_sort: 0, cquery: String::new(), last_cash: 0., cash_up_until: 0 };
     if a.safe_mode { say(&mut a, "Safe mode: the game closed unexpectedly several times. Check Settings, Data and safety."); }
     else if !crash_text.is_empty() { say(&mut a, "The game recovered from an earlier crash"); }
     let nt = now(); if a.set.auto_update { a.up.check(false, nt); }
 
     let ui = App::new().unwrap();
     theme(&ui, &a.set);
-    ui.set_formats(ModelRc::new(VecModel::from(FORMATS.iter().map(|f| SharedString::from(f.0)).collect::<Vec<_>>())));
     ui.set_topics(ModelRc::new(VecModel::from(TOPICS.iter().map(|t| SharedString::from(*t)).collect::<Vec<_>>())));
     ui.set_rates(ModelRc::new(VecModel::from(meta::RATES.iter().map(|r| SharedString::from(r.0)).collect::<Vec<_>>())));
     ui.set_styles(strs(extra::STYLES.iter().map(|x| x.0.to_string()).collect())); ui.set_scripts(strs(extra::SCRIPTS.iter().map(|x| x.0.to_string()).collect()));
     ui.set_hooks(strs(extra::HOOKS.iter().map(|x| x.0.to_string()).collect())); ui.set_efforts(strs(extra::EFFORTS.iter().map(|x| x.0.to_string()).collect()));
-    ui.set_vfmts(strs(vec!["Vlog".into(), "Tutorial".into(), "Gaming".into()])); ui.set_sstyles(strs(extra::SHORT_STYLES.iter().map(|x| x.0.to_string()).collect()));
+    ui.set_sstyles(strs(extra::SHORT_STYLES.iter().map(|x| x.0.to_string()).collect()));
     ui.set_stexts(strs(extra::SHORT_TEXT.iter().map(|x| x.0.to_string()).collect())); ui.set_ltypes(strs(extra::LIVE_TYPES.iter().map(|x| x.0.to_string()).collect()));
     ui.set_ldurs(strs(extra::LIVE_MINUTES.iter().map(|m| format!("{m} min")).collect())); ui.set_presets(strs(vec!["Quick".into(), "Balanced".into(), "Polished".into()]));
     ui.set_accents(ModelRc::new(VecModel::from(ACCENTS.iter().map(|x| SharedString::from(x.0)).collect::<Vec<_>>())));
@@ -210,7 +263,7 @@ pub fn run(dir: PathBuf) {
     cb!(on_menu_load, |a, ui,| { a.slot_msg.clear(); a.pending = None; ui.set_slot_mode(0); ui.set_screen(2); });
     cb!(on_menu_new, |a, ui,| { a.slot_msg.clear(); a.pending = None; ui.set_slot_mode(1); ui.set_screen(3); });
     cb!(on_menu_settings, |a, ui,| { a.settings_from = ui.get_screen(); ui.set_screen(4); });
-    cb!(on_back, |a, ui,| { let to = if ui.get_screen() == 4 && a.settings_from == 1 { 1 } else { 0 }; ui.set_screen(to); });
+    cb!(on_back, |a, ui,| { let to = match ui.get_screen() { 4 => if a.settings_from == 1 { 1 } else { 0 }, 5 | 6 => 1, _ => 0 }; ui.set_screen(to); });
     cb!(on_to_menu, |a, ui,| { do_save(a); ui.set_screen(0); });
     cb!(on_slot_pick, |a, ui, i, name| { let i = i as usize; let t = now();
         if ui.get_screen() == 2 {
@@ -234,7 +287,7 @@ pub fn run(dir: PathBuf) {
         5 => extra::season_claim(&mut a.st, i as usize).map(|c| { a.st.note(format!("Season reward claimed: ${c:.0}")); }),
         _ => if sim::apply_monetization(&mut a.st) { a.st.note("You applied for monetization"); Ok(()) } else { Err("Not eligible yet".into()) } };
         match r { Err(e) => say(a, e), Ok(()) => say(a, "Done") } do_save(a); });
-    cb!(on_opt, |a, ui, k, v| { let v = v as usize; let o = &mut a.st.opts; match k { 0 => o.mode = v % 3, 1 => o.vfmt = v % 3, 2 => o.style = v % 4, 3 => o.script = v % 3, 4 => o.hook = v % 3, 5 => a.st.effort = v % 3,
+    cb!(on_opt, |a, ui, k, v| { let v = v as usize; let o = &mut a.st.opts; match k { 0 => o.mode = v % 3, 1 => o.vfmt = v % 7, 2 => o.style = v % 4, 3 => o.script = v % 3, 4 => o.hook = v % 3, 5 => a.st.effort = v % 3,
         6 => o.sstyle = v % 4, 7 => o.stext = v % 3, 8 => o.ltype = v % 5, 9 => o.ldur = v % 4, 10 => extra::preset(&mut a.st, v), 11 => o.boost[v % 4] = !o.boost[v % 4],
         12 => o.sboost[v % 3] = !o.sboost[v % 3], 13 => o.lboost[v % 3] = !o.lboost[v % 3], _ => {} } });
     cb!(on_go_live, |a, ui, t, title| { match extra::start_live(&mut a.st, t as usize, title.as_str()) { Ok(()) => { say(a, "You are live!"); ui.set_page(1); } Err(e) => say(a, e) } do_save(a); });
@@ -242,8 +295,8 @@ pub fn run(dir: PathBuf) {
     cb!(on_pick, |a, ui, k, i| { if k == 0 { a.fmt = i as usize % 4 } else { a.topic = i as usize % 12 } });
     cb!(on_set_rate, |a, ui, i| { a.st.rate = i as usize % 4; });
     cb!(on_rename, |a, ui, name| { let t = name.trim(); if !t.is_empty() { a.st.ch = t.chars().take(30).collect(); say(a, "Channel renamed"); do_save(a); } });
-    cb!(on_setting, |a, ui, k, v| { match k { 0 => a.set.accent = v as usize % 5, 1 => a.set.amoled = v == 1, 2 => a.set.anim = v == 1, 3 => a.set.full_nums = v == 1,
-        4 => a.set.autosave = v as usize % 3, 5 => a.set.auto_update = v == 1, 9 => { do_save(a); say(a, "Saved"); } _ => {} }
+    cb!(on_setting, |a, ui, k, v| { match k { 0 => a.set.accent = v as usize % 6, 1 => a.set.amoled = v == 1, 2 => a.set.anim = v == 1, 3 => a.set.full_nums = v == 1,
+        4 => a.set.autosave = v as usize % 3, 5 => a.set.auto_update = v == 1, 6 => a.set.theme = v as usize % 3, 9 => { do_save(a); say(a, "Saved"); } _ => {} }
         a.store.save_settings(&a.set); theme(&ui, &a.set); });
     cb!(on_show_crash, |a, ui,| { let t = a.store.crash_log(); a.crash_text = if t.is_empty() { "No crashes recorded".into() } else { t.chars().rev().take(1500).collect::<Vec<_>>().into_iter().rev().collect() }; });
     cb!(on_clear_crash, |a, ui,| { a.store.clear_crash_log(); a.crash_text.clear(); say(a, "Crash log cleared"); });
@@ -253,6 +306,17 @@ pub fn run(dir: PathBuf) {
     cb!(on_upd_start, |a, ui,| { a.up.start(); });
     cb!(on_upd_later, |a, ui,| { a.up.later(); });
     cb!(on_upd_open, |a, ui,| { a.up.dialog = true; ui.set_upd_tab(0); });
+
+    cb!(on_ui_set, |a, ui, k, v| { let v = v as usize; match k { 0 => a.home_tab = v, 1 => a.filter = v, 2 => a.c_filter = v, 3 => a.c_sort = v, _ => {} } });
+    cb!(on_search, |a, ui, t| { a.query = t.to_string(); });
+    cb!(on_csearch, |a, ui, t| { a.cquery = t.to_string(); });
+    cb!(on_save_profile, |a, ui, name, handle, desc| { let nm = name.trim(); if !nm.is_empty() { a.st.ch = nm.chars().take(24).collect(); }
+        a.st.handle = handle.trim().trim_start_matches('@').chars().filter(|c| c.is_alphanumeric() || *c == '_').take(24).collect::<String>().to_lowercase();
+        a.st.desc = desc.chars().take(500).collect(); say(a, "Profile saved"); do_save(a); });
+    cb!(on_banner_pick, |a, ui, i| { a.st.banner = i as usize % 5; });
+    cb!(on_tip_dismiss, |a, ui,| { a.set.tip_seen = true; a.store.save_settings(&a.set); });
+    cb!(on_open_bell, |a, ui,| { a.st.seen_t = a.st.t + 1; });
+    cb!(on_open_video, |a, ui, id| { if let Some(v) = a.st.vids.iter().find(|v| v.id as i32 == id) { let m = format!("{}: {} views, {} likes, quality {:.0}", v.title, n(v.views as f64), n(v.likes), v.q); say(a, m); } });
 
     // game clock, autosave, updater polling
     let timer = Timer::default();
@@ -278,6 +342,7 @@ pub fn run(dir: PathBuf) {
             if beat.get() % 75 == 0 { let (yy, mm) = ymd(t); extra::season_sync(&mut a.st, mm, yy); }
             if t >= a.last_save + a.set.autosave_secs() { do_save(&mut a); }
         }
+        if a.st.cash > a.last_cash + 0.004 && a.last_cash > 0. { a.cash_up_until = t + 2; } a.last_cash = a.st.cash;
         let changed = a.up.poll(ui.get_screen() == 1);
         beat.set(beat.get() + 1);
         if beat.get() == 38 { a.store.healthy(); }

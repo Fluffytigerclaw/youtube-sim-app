@@ -2,7 +2,7 @@ use crate::rng::Rng;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
-pub enum Fmt { Short, Vlog, Tutorial, Gaming }
+pub enum Fmt { Short, Vlog, Tutorial, Gaming, Podcast, Documentary, Review, Compilation }
 impl Default for Fmt { fn default() -> Self { Fmt::Vlog } }
 impl Fmt {
     pub fn idx(self) -> usize { self as usize }
@@ -25,7 +25,7 @@ pub struct Team { pub ed: bool, pub ta: bool, pub cm: bool, pub ag: bool }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct State {
     pub subs: u64, pub views: u64, pub hours: f64, pub hrs_l: f64, pub cash: f64, pub t: u32,
-    pub vids: Vec<Video>, pub up: [bool; 6], pub mon: bool, pub applied_at: u32, pub eligible: bool,
+    pub vids: Vec<Video>, #[serde(deserialize_with = "de_levels")] pub up: [u32; 6], pub mon: bool, pub applied_at: u32, pub eligible: bool,
     pub ms: usize, pub mom: f64, pub sf: f64, pub lf: f64, pub hist: Vec<u64>,
     pub ch: String, pub team: Team, pub qb: f64, pub effort: usize,
     pub notes: Vec<(u32, String)>, pub rng: Rng, pub next_id: u32,
@@ -49,22 +49,31 @@ pub struct State {
     #[serde(default)] pub live: Option<crate::extra::Live>,
     #[serde(default)] pub last_live: Option<u32>,
     #[serde(default)] pub supers: f64,
+    #[serde(default)] pub handle: String, #[serde(default)] pub desc: String, #[serde(default)] pub banner: usize, #[serde(default)] pub seen_t: u32,
     #[serde(default)] pub rev: u64,                         // save counter, only ever goes up
     #[serde(default)] pub play_secs: u64,
 }
 impl State {
     pub fn new(seed: u64) -> Self {
-        State { subs: 0, views: 0, hours: 0., hrs_l: 0., cash: 0., t: 0, vids: vec![], up: [false; 6], mon: false,
+        State { subs: 0, views: 0, hours: 0., hrs_l: 0., cash: 0., t: 0, vids: vec![], up: [0; 6], mon: false,
             applied_at: 0, eligible: false, ms: 0, mom: 1., sf: 0., lf: 0., hist: vec![], ch: "My Channel".into(),
             team: Team::default(), qb: 0., effort: 1, notes: vec![], rng: Rng::new(seed), next_id: 1,
             trend: None, alg: None, rb: 0, honors: vec![], goal_day: u32::MAX, goal_up0: 0, goal_s0: 0, goal_v0: 0, goal_done: false,
             login_day: 0, streak: 0, rivals: vec![], last_real: 0, rate: 0, total_earned: 0., rev: 0, play_secs: 0,
-            opts: Default::default(), skl: Default::default(), decor: [false; 10], season: Default::default(), race: None, race_w: 0, race_n: 0, pp: 0,
+            handle: String::new(), desc: String::new(), banner: 0, seen_t: 0, opts: Default::default(), skl: Default::default(), decor: [false; 10], season: Default::default(), race: None, race_w: 0, race_n: 0, pp: 0,
             live: None, last_live: None, supers: 0. }
     }
     /// equipment level = number of owned upgrades
-    pub fn eq(&self) -> f64 { self.up.iter().filter(|b| **b).count() as f64 }
+    pub fn eq(&self) -> f64 { self.up.iter().sum::<u32>() as f64 }
     pub fn note(&mut self, s: impl Into<String>) { self.notes.insert(0, (self.t, s.into())); self.notes.truncate(30); }
     pub fn to_json(&self) -> String { serde_json::to_string(self).unwrap_or_default() }
     pub fn from_json(s: &str) -> Option<State> { serde_json::from_str(s).ok() }
+}
+
+/// Equipment used to be owned/not owned (bool); it is now a level. Accept both when loading.
+fn de_levels<'de, D: serde::Deserializer<'de>>(d: D) -> Result<[u32; 6], D::Error> {
+    let v: Vec<serde_json::Value> = Deserialize::deserialize(d)?;
+    let mut o = [0u32; 6];
+    for (i, x) in v.iter().take(6).enumerate() { o[i] = match x { serde_json::Value::Bool(b) => *b as u32, serde_json::Value::Number(n) => n.as_u64().unwrap_or(0) as u32, _ => 0 }; }
+    Ok(o)
 }
