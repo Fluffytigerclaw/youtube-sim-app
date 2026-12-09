@@ -218,6 +218,8 @@ export component App inherits Window {
     in property <string> status; in property <string> toast; in property <string> version; in property <string> menu-sub; in property <string> menu-ver;
     in property <string> streak-text; in property <int> streak-days; in property <int> notif-count; in property <int> banner; in property <bool> tip-on;
     in property <string> vcount;
+    in property <[Item]> events; in property <bool> tut-on; in property <int> tut-ch; in property <string> tut-title; in property <string> tut-body; in property <float> tut-prog;
+    in property <string> vd-title; in property <[Item]> vd-rows; in property <int> vd-id; in property <bool> vd-confirm; in property <color> vd-col; in property <string> vd-big;
     in property <[Item]> videos; in property <[Item]> shorts-list; in property <[Item]> content; in property <[Item]> goals; in property <[Item]> notes;
     in property <[Item]> gear; in property <[Item]> team; in property <[Item]> honors; in property <[Item]> board; in property <[Item]> earn;
     in property <[Item]> slots; in property <[Item]> upd-items; in property <[Item]> traffic; in property <[Item]> top-videos;
@@ -251,6 +253,7 @@ export component App inherits Window {
     callback upload(int, int, string); callback act(int, int); callback set-rate(int); callback pick(int, int);
     callback opt(int, int); callback go-live(int, string); callback live-act(int);
     callback ui-set(int, int); callback search(string); callback csearch(string); callback save-profile(string, string, string); callback banner-pick(int);
+    callback ev-reply(int, int); callback tut(int); callback video-delete(int);
     callback tip-dismiss(); callback open-bell(); callback open-video(int);
     callback setting(int, int); callback wipe(); callback show-crash(); callback clear-crash(); callback history();
     callback check-update(); callback upd-start(); callback upd-later(); callback upd-open();
@@ -364,8 +367,27 @@ export component App inherits Window {
             Rectangle { height: 28px; }
             TopBar { title: "Notifications"; back => { root.back(); } }
             ScrollView { VerticalLayout { padding: 12px; spacing: 8px;
+                if root.events.length > 0: Section { text: "Offers"; }
+                for e in root.events: Card { VerticalLayout { padding: 12px; spacing: 8px;
+                    Text { text: e.title; color: P.fg; font-size: 14px; wrap: word-wrap; }
+                    if e.flag: HorizontalLayout { spacing: 8px; Btn { text: e.big; height: 38px; tapped => { root.ev-reply(e.id, 1); } } Btn { text: e.tag; height: 38px; primary: false; tapped => { root.ev-reply(e.id, 2); } } }
+                    if !e.flag: Text { text: e.sub; color: P.mut; font-size: 12px; } } }
+                if root.events.length > 0: Section { text: "Activity"; }
                 if root.notes.length == 0: Card { height: 70px; Text { text: "Nothing yet. Events, honors and milestones show up here."; color: P.mut; wrap: word-wrap; horizontal-alignment: center; vertical-alignment: center; } }
                 for n in root.notes: Card { VerticalLayout { padding: 12px; Text { text: n.title; color: P.fg; font-size: 14px; wrap: word-wrap; } } }
+                Rectangle { height: 40px; } } } } }
+
+    // ================= video detail =================
+    Screen { shown: root.screen == 7;
+        VerticalLayout {
+            Rectangle { height: 28px; }
+            TopBar { title: "Video"; back => { root.back(); } }
+            ScrollView { VerticalLayout { padding: 12px; spacing: 10px;
+                Thumb { height: 200px; tint: root.vd-col; big: root.vd-big; fs: 34px; }
+                Text { text: root.vd-title; color: P.fg; font-size: 18px; font-weight: 700; wrap: word-wrap; }
+                Card { VerticalLayout { padding: 14px; spacing: 8px;
+                    for r in root.vd-rows: HorizontalLayout { Text { text: r.title; color: P.mut; font-size: 13px; horizontal-stretch: 1; } Text { text: r.sub; color: P.fg; font-size: 13px; font-weight: 600; } } } }
+                Btn { text: root.vd-confirm ? "Tap again to delete this video" : "Delete video"; danger: true; tapped => { root.video-delete(root.vd-id); } }
                 Rectangle { height: 40px; } } } } }
 
     // ================= game =================
@@ -588,11 +610,20 @@ if pg == 5: ScrollView {
             Btn { text: "Open settings"; primary: false; tapped => { root.menu-settings(); } }
             Btn { text: "Save now"; primary: false; tapped => { root.setting(9, 0); } }
             Btn { text: "Version history"; primary: false; tapped => { root.history(); } }
+            Btn { text: "Replay tutorial"; primary: false; tapped => { root.tut(3); } }
             Btn { text: "Main menu"; tapped => { root.to-menu(); } }
             Text { text: root.version; color: P.mut; font-size: 12px; } }
         Rectangle { height: 30px; } } }
 
                     } } }
+            // tutorial card
+            Rectangle { height: root.tut-on ? 206px : 0px; clip: true; animate height { duration: P.dur; easing: ease-out; }
+                Rectangle { x: 10px; y: 4px; width: parent.width - 20px; height: 196px; background: P.card; border-radius: 14px; border-width: 2px; border-color: P.red;
+                    VerticalLayout { padding: 12px; spacing: 6px;
+                        HorizontalLayout { Text { text: "Chapter " + (root.tut-ch + 1) + " of 7 · " + root.tut-title; color: P.mut; font-size: 12px; horizontal-stretch: 1; overflow: elide; } Text { text: "Skip"; color: P.fg; font-size: 13px; font-weight: 700; TouchArea { clicked => { root.tut(2); } } } }
+                        Bar { frac: root.tut-prog; }
+                        Text { text: root.tut-body; color: P.fg; font-size: 13px; wrap: word-wrap; vertical-stretch: 1; }
+                        HorizontalLayout { spacing: 8px; Btn { text: "Back"; primary: false; height: 38px; enabled: root.tut-ch > 0; tapped => { root.tut(0); } } Btn { text: root.tut-ch == 6 ? "Finish" : "Next"; height: 38px; tapped => { root.tut(1); } } } } } }
             // update banner
             Rectangle { height: root.upd == 1 ? 56px : 0px; clip: true; background: P.card; animate height { duration: P.dur; easing: ease-out; }
                 HorizontalLayout { padding: 10px; spacing: 10px;

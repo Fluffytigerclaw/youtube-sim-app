@@ -37,7 +37,7 @@ struct App_ {
     st: State, slot: usize, store: Store, set: Settings, up: Updater, status: String, toast_until: u64,
     fmt: usize, topic: usize, slot_msg: String, pending: Option<(char, usize, u64)>, wipe_at: u64, crash_text: String,
     settings_from: i32, snapshot: Option<State>, last_save: u64, safe_mode: bool,
-    home_tab: usize, filter: usize, query: String, c_filter: usize, c_sort: usize, cquery: String, last_cash: f64, cash_up_until: u64,
+    open_vid: Option<u32>, vd_confirm: u64, home_tab: usize, filter: usize, query: String, c_filter: usize, c_sort: usize, cquery: String, last_cash: f64, cash_up_until: u64,
 }
 
 fn theme(ui: &App, set: &Settings) {
@@ -89,10 +89,10 @@ fn refresh(ui: &App, a: &App_) {
     ui.set_cash(money(s.cash).into()); ui.set_cash_up(a.cash_up_until > now()); ui.set_rank(format!("#{}", meta::rank(s)).into());
     ui.set_vcount(n(s.vids.len() as f64).into());
     ui.set_streak_days(s.streak as i32); ui.set_streak_text(format!("{} day streak", s.streak).into());
-    ui.set_notif_count(s.notes.iter().filter(|(t, _)| *t >= s.seen_t).count().min(99) as i32);
+    ui.set_notif_count((s.notes.iter().filter(|(t, _)| *t >= s.seen_t).count() + s.ev.iter().filter(|e| e.s == 0).count()).min(99) as i32);
     ui.set_banner(s.banner as i32); ui.set_tip_on(!a.set.tip_seen);
     ui.set_rate(s.rate as i32); ui.set_status(a.status.clone().into());
-    ui.set_version(format!("Version {} (build {})", bridge::version_name(), bridge::version_code()).into());
+    ui.set_version(format!("Version {} (build {})", bridge::version_name(), if bridge::version_code() >= 100_000 { bridge::version_code() - 100_000 } else { bridge::version_code() }).into());
     ui.set_menu_ver(format!("Version {}", bridge::version_name()).into());
     ui.set_topic(a.topic as i32);
 
@@ -145,6 +145,21 @@ fn refresh(ui: &App, a: &App_) {
         ui.set_live_viewers(n(l.ccv).into()); ui.set_live_peak(n(l.pk as f64).into()); ui.set_live_subs(n(l.subs).into()); ui.set_live_rev(format!("${:.0}", l.rev).into()); ui.set_live_hype(format!("{:.2}x", l.hype).into());
         ui.set_chat(model(l.msgs.iter().rev().take(25).rev().map(|m| Item { title: m.0.clone().into(), sub: m.1.clone().into(), flag: m.2 > 0., ..Default::default() }).collect()));
     } else { ui.set_live_on(false); }
+
+    // ---- offers, tutorial, video detail
+    ui.set_events(model(s.ev.iter().map(|e| Item { title: e.x.clone().into(), flag: e.s == 0, id: e.id as i32,
+        big: if e.k == 2 { "Apologize" } else { "Accept" }.into(), tag: if e.k == 2 { "Ignore" } else { "Decline" }.into(),
+        sub: match (e.k, e.s) { (_, 1) => if e.k == 2 { "You apologized" } else { "Accepted" }, (_, 2) => if e.k == 2 { "You ignored it" } else { "Declined" }, _ => "" }.into(), ..Default::default() }).collect()));
+    ui.set_tut_on(s.tut_on); ui.set_tut_ch(s.tut_ch as i32);
+    { let c = (s.tut_ch as usize).min(6); ui.set_tut_title(meta::TUTORIAL[c].0.into()); ui.set_tut_body(format!("{}  Reward: ${:.0} when you finish this chapter.", meta::TUTORIAL[c].1, meta::TUTORIAL[c].2).into());
+      ui.set_tut_prog((s.tut_done.count_ones() as f32) / 7.); }
+    if let Some(id) = a.open_vid { if let Some(v) = s.vids.iter().find(|v| v.id == id) {
+        let it = vitem(v, s.t, false); ui.set_vd_title(v.title.clone().into()); ui.set_vd_col(it.col); ui.set_vd_big(it.big); ui.set_vd_id(id as i32); ui.set_vd_confirm(a.vd_confirm > now());
+        let row = |a: &str, b: String| item(a, b);
+        ui.set_vd_rows(model(vec![row("Published", age_h(v.t, s.t)), row("Type", if v.live { "Live stream".into() } else if v.fmt.is_short() { "Short".into() } else { FORMATS[v.fmt.idx()].0.to_string() }), row("Topic", TOPICS[v.topic % 12].to_string()),
+            row("Views", n(v.views as f64)), row("Likes", n(v.likes)), row("Watch time (hours)", format!("{:.1}", v.hr)), row("Subscribers gained", n(v.sg)), row("Subscribers lost", n(v.sl)),
+            row("Revenue", format!("${}", money(v.rv))), row("Click-through rate", format!("{:.1}%", v.ctr)), row("Quality", format!("{:.0} · {}", v.q, quality_label(v.q)))]));
+    } }
 
     // ---- shop
     ui.set_gear(model(UPGRADES.iter().enumerate().map(|(i, (name, _))| { let c = sim::upgrade_cost(s, i); let (t, dis) = need(s.cash, c);
@@ -235,7 +250,7 @@ pub fn run(dir: PathBuf) {
     let crash_text = store.crash_log();
     let mut a = App_ { st: State::new(1), slot: 0, store, set, up: Updater::new(), status: String::new(), toast_until: 0, fmt: 1, topic: 0, slot_msg: String::new(),
         pending: None, wipe_at: 0, crash_text: String::new(), settings_from: 0, snapshot: None, last_save: 0, safe_mode: boots >= 3,
-        home_tab: 0, filter: 0, query: String::new(), c_filter: 0, c_sort: 0, cquery: String::new(), last_cash: 0., cash_up_until: 0 };
+        open_vid: None, vd_confirm: 0, home_tab: 0, filter: 0, query: String::new(), c_filter: 0, c_sort: 0, cquery: String::new(), last_cash: 0., cash_up_until: 0 };
     if a.safe_mode { say(&mut a, "Safe mode: the game closed unexpectedly several times. Check Settings, Data and safety."); }
     else if !crash_text.is_empty() { say(&mut a, "The game recovered from an earlier crash"); }
     let nt = now(); if a.set.auto_update { a.up.check(false, nt); }
@@ -263,7 +278,7 @@ pub fn run(dir: PathBuf) {
     cb!(on_menu_load, |a, ui,| { a.slot_msg.clear(); a.pending = None; ui.set_slot_mode(0); ui.set_screen(2); });
     cb!(on_menu_new, |a, ui,| { a.slot_msg.clear(); a.pending = None; ui.set_slot_mode(1); ui.set_screen(3); });
     cb!(on_menu_settings, |a, ui,| { a.settings_from = ui.get_screen(); ui.set_screen(4); });
-    cb!(on_back, |a, ui,| { let to = match ui.get_screen() { 4 => if a.settings_from == 1 { 1 } else { 0 }, 5 | 6 => 1, _ => 0 }; ui.set_screen(to); });
+    cb!(on_back, |a, ui,| { let to = match ui.get_screen() { 4 => if a.settings_from == 1 { 1 } else { 0 }, 5 | 6 | 7 => 1, _ => 0 }; ui.set_screen(to); });
     cb!(on_to_menu, |a, ui,| { do_save(a); ui.set_screen(0); });
     cb!(on_slot_pick, |a, ui, i, name| { let i = i as usize; let t = now();
         if ui.get_screen() == 2 {
@@ -315,7 +330,13 @@ pub fn run(dir: PathBuf) {
     cb!(on_banner_pick, |a, ui, i| { a.st.banner = i as usize % 5; });
     cb!(on_tip_dismiss, |a, ui,| { a.set.tip_seen = true; a.store.save_settings(&a.set); });
     cb!(on_open_bell, |a, ui,| { a.st.seen_t = a.st.t + 1; });
-    cb!(on_open_video, |a, ui, id| { if let Some(v) = a.st.vids.iter().find(|v| v.id as i32 == id) { let m = format!("{}: {} views, {} likes, quality {:.0}", v.title, n(v.views as f64), n(v.likes), v.q); say(a, m); } });
+    cb!(on_open_video, |a, ui, id| { a.open_vid = Some(id as u32); a.vd_confirm = 0; ui.set_screen(7); });
+    cb!(on_video_delete, |a, ui, id| { let t = now(); if a.vd_confirm > t { a.st.vids.retain(|v| v.id as i32 != id); a.open_vid = None; a.vd_confirm = 0; ui.set_screen(1); say(a, "Video deleted"); do_save(a); } else { a.vd_confirm = t + 5; } });
+    cb!(on_ev_reply, |a, ui, id, c| { match meta::event_reply(&mut a.st, id as u32, c as u8) { Ok(m) => say(a, m), Err(e) => say(a, e) } do_save(a); });
+    cb!(on_tut, |a, ui, k| { match k { 0 => { a.st.tut_ch = a.st.tut_ch.saturating_sub(1); }
+        1 => { let ch = a.st.tut_ch as usize; let r = meta::tut_finish(&mut a.st, ch); if r > 0. { say(a, format!("Chapter complete: +${:.0}", r)); } if ch >= 6 { a.st.tut_on = false; } else { a.st.tut_ch += 1; } do_save(a); }
+        2 => { a.st.tut_on = false; do_save(a); }
+        _ => { a.st.tut_on = true; a.st.tut_ch = 0; ui.set_page(0); } } });
 
     // game clock, autosave, updater polling
     let timer = Timer::default();

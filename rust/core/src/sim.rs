@@ -163,7 +163,7 @@ pub fn upload(s: &mut State, fmt: Fmt, topic: usize, title: &str, thumb: usize) 
     let title = if title.trim().is_empty() { format!("I tried {} for 24 hours", TOPICS[topic % 12]) } else { title.trim().chars().take(60).collect() };
     let f = FORMATS[fmt.idx()];
     let (es, lp) = (s.opts.boost[3] && !short, s.opts.sboost[1] && short);
-    let v = Video { id, t: s.t, title, topic, len: f.1, es, lp, q: qu, ctr, viral, ads: s.mon, cd: [8, 12, 20][ef], fmt, ..Default::default() };
+    let v = Video { id, t: s.t, title, topic, len: f.1, es, lp, q: qu, ctr, viral, ads: s.mon, cd: [8, 12, 20][ef] + if short { 0 } else { s.opts.boost[0] as u32 + s.opts.boost[1] as u32 }, fmt, ..Default::default() };
     s.vids.insert(0, v);
     s.season.tokens += 1; crate::extra::skill_xp(s, if short { 6 } else { 12 });
     if viral { s.note("Your new video is getting a lot of attention"); }

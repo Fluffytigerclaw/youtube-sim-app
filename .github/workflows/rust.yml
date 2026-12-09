@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       publish: { description: "Publish to the in-app update feed", type: boolean, default: false }
-permissions: { contents: read, issues: write }
+permissions: { contents: write, issues: write }
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -65,6 +65,14 @@ jobs:
           git add -A; git commit -q -m "Rust build $RUN_NO"
           git remote add origin git@github.com:Fluffytigerclaw/youtube-sim-updates.git
           git push -q --force origin main
+      - name: Create the GitHub release
+        if: success() && inputs.publish
+        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}", RUN_NO: "${{ github.run_number }}" }
+        run: |
+          VN=${{ steps.ver.outputs.vn }}; DATE=$(date -u +"%b %-d, %Y")
+          jq -r --arg v "$VN" --arg d "$DATE" '.[0] | ($v + " - " + .t + " (" + $d + ")\n\n**Changes**\n\n" + (.items | map("- " + .) | join("\n")))' rust/changelog.json > notes.md
+          cp YouTube-Sim-rust.apk "YouTube-Sim-$VN.apk"
+          gh release create "v$VN-build$RUN_NO" "YouTube-Sim-$VN.apk" --target "$GITHUB_SHA" --title "YouTube Sim $VN (build $RUN_NO)" --notes-file notes.md --latest
       - name: Report build errors as an issue
         if: failure()
         env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
