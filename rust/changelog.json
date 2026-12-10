@@ -2,12 +2,14 @@
  {
   "v": "next",
   "d": "",
-  "t": "Advanced settings are back",
+  "t": "Honors, awards, career events and the arcade",
   "items": [
-   "Advanced settings (the old cheat menu) is back: Settings, then Advanced settings. The first time you open it you set your own code",
-   "A console with about 60 commands: stats, subs, addsubs, cash, addcash, hours, views, supers, monetize, viral, boost, gear, skills, decor, skip, setday, speed, nocd, spawn, trend, algo, delvid, hire, achall, golive, endlive, viewers, hype, complete, race, season, god, inf, repeat and more. Type help in the console for the full list",
-   "Quick action buttons: add cash, add subscribers, skip a day or a week, monetize, make a video viral, max gear, unlock honors, reset cooldowns, hire everyone, repair save",
-   "Using it marks the slot as \"cheats used\". Your save files stay signed, so they still cannot be edited from outside the game"
+   "Honors now have tiers (Bronze, Silver, Gold, Platinum, Legendary) that pay cash, and Gold and above also pay prestige points. Equip any unlocked honor as your title. 41 honors, including secret ones",
+   "Play Button awards pay bonuses: Silver $1,000, Gold $5,000, Diamond $25,000, Custom $100,000 and Red Diamond $500,000, with progress bars for the ones you have not earned yet",
+   "The 11 career events are back: fan art contests, copyright claims, burnout, a studio flood, becoming a meme, charity requests, tax audits, sponsor scandals, award nominations, platform glitches and an intense fan. Some have three choices",
+   "Arcade: Edit Rush (five cuts, boosts your next video by up to +8 quality) and a Creator Quiz that pays cash and skill XP. Three plays a day each. Find it in the career hub",
+   "Play streak now pays a growing cash bonus every day, and you can see the next bonus on Home. New You, Stats tab with your lifetime numbers",
+   "The repository now has a PORTING.md that lists everything from the original game and what is done or still missing"
   ]
  }
 ]

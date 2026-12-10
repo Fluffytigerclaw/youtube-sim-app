@@ -1,6 +1,6 @@
 import { LineEdit, ScrollView, Palette } from "std-widgets.slint";
 
-export struct Item { title: string, sub: string, frac: float, flag: bool, col: color, tag: string, big: string, kind: int, id: int }
+export struct Item { title: string, sub: string, frac: float, flag: bool, col: color, tag: string, big: string, kind: int, id: int, alt: string }
 
 export global P {
     in-out property <int> theme: 0;          // 0 auto, 1 light, 2 dark
@@ -222,6 +222,9 @@ export component App inherits Window {
     in property <string> status; in property <string> toast; in property <string> version; in property <string> menu-sub; in property <string> menu-ver;
     in property <string> streak-text; in property <int> streak-days; in property <int> notif-count; in property <int> banner; in property <bool> tip-on;
     in property <string> vcount;
+    in property <[Item]> awards; in property <[Item]> lifetime; in property <int> h-filter; in property <string> honor-summary; in property <string> title-text; in property <color> title-col; in property <string> streak-next;
+    in property <int> arc-mode; in property <string> arc-info; in property <int> rush-cut; in property <float> rush-zone; in property <float> rush-speed; in property <string> rush-msg;
+    in property <string> quiz-q; in property <[string]> quiz-opts; in property <int> quiz-n; in property <string> quiz-msg;
     in property <int> dev-state; in property <string> dev-out; in property <string> dev-msg; in property <[Item]> dev-quick; in-out property <string> dev-line; in-out property <string> dev-code;
     in property <[Item]> events; in property <bool> tut-on; in property <int> tut-ch; in property <string> tut-title; in property <string> tut-body; in property <float> tut-prog;
     in property <string> vd-title; in property <[Item]> vd-rows; in property <int> vd-id; in property <bool> vd-confirm; in property <color> vd-col; in property <string> vd-big;
@@ -259,6 +262,7 @@ export component App inherits Window {
     callback opt(int, int); callback go-live(int, string); callback live-act(int);
     callback ui-set(int, int); callback search(string); callback csearch(string); callback save-profile(string, string, string); callback banner-pick(int);
     callback dev-unlock(string); callback dev-run(string); callback dev-lock();
+    callback arcade(int); callback rush-tap(float); callback quiz-answer(int);
     callback ev-reply(int, int); callback tut(int); callback video-delete(int);
     callback tip-dismiss(); callback open-bell(); callback open-video(int);
     callback setting(int, int); callback wipe(); callback show-crash(); callback clear-crash(); callback history();
@@ -363,10 +367,25 @@ export component App inherits Window {
                     Text { text: root.race.sub; color: P.mut; font-size: 12px * P.u; wrap: word-wrap; }
                     Bar { frac: root.race.frac; fill: P.gold; }
                     Text { text: root.race-rec; color: P.mut; font-size: 11px * P.u; } } }
+                Section { text: "Awards"; }
+                for w in root.awards: Card { VerticalLayout { padding: 12px * P.u; spacing: 6px * P.u;
+                    HorizontalLayout { Text { text: w.title; color: w.flag ? P.ok : P.fg; font-weight: 600; horizontal-stretch: 1; } Text { text: w.flag ? "Earned" : w.sub; color: P.mut; font-size: 12px * P.u; } }
+                    Bar { frac: w.frac; fill: w.flag ? P.ok : P.gold; } Text { text: w.big; color: P.mut; font-size: 11px * P.u; } } }
+                Section { text: "Arcade"; }
+                Card { VerticalLayout { padding: 14px * P.u; spacing: 8px * P.u;
+                    Text { text: root.arc-info; color: P.mut; font-size: 12px * P.u; wrap: word-wrap; }
+                    Btn { text: "Play Edit Rush"; tapped => { root.arcade(0); } }
+                    Btn { text: "Play Creator Quiz"; primary: false; tapped => { root.arcade(1); } } } }
                 Section { text: "Honors"; }
-                for h in root.honors: Card { height: 62px * P.u; HorizontalLayout { padding: 12px * P.u; spacing: 10px * P.u;
-                    Rectangle { width: 34px * P.u; height: 34px * P.u; border-radius: 17px * P.u; background: h.flag ? P.ok : P.line; Text { text: h.flag ? "✓" : "🔒"; color: white; horizontal-alignment: center; vertical-alignment: center; } }
-                    VerticalLayout { alignment: center; Text { text: h.title; color: h.flag ? P.fg : P.mut; font-weight: 600; } Text { text: h.sub; color: P.mut; font-size: 12px * P.u; } } } }
+                Card { VerticalLayout { padding: 12px * P.u; Text { text: root.honor-summary; color: P.fg; font-size: 13px * P.u; wrap: word-wrap; } } }
+                VerticalLayout { spacing: 6px * P.u;
+                    for r in [0, 1]: HorizontalLayout { spacing: 6px * P.u;
+                        for c in [0, 1, 2, 3]: Chip { text: ["All", "Unlocked", "Locked", "Bronze", "Silver", "Gold", "Platinum", "Legendary"][r * 4 + c]; on: root.h-filter == r * 4 + c; tapped => { root.ui-set(4, r * 4 + c); } } } }
+                for h in root.honors: Card { min-height: 70px * P.u; HorizontalLayout { padding: 12px * P.u; spacing: 10px * P.u;
+                    Rectangle { width: 34px * P.u; height: 34px * P.u; border-radius: 17px * P.u; background: h.flag ? h.col : P.line; Text { text: h.flag ? "✓" : "🔒"; color: white; horizontal-alignment: center; vertical-alignment: center; } }
+                    VerticalLayout { alignment: center; horizontal-stretch: 1; spacing: 2px * P.u; Text { text: h.title; color: h.flag ? h.col : P.mut; font-weight: 700; } Text { text: h.sub; color: P.mut; font-size: 12px * P.u; wrap: word-wrap; }
+                        Text { text: h.tag + " · " + h.big; color: P.mut; font-size: 11px * P.u; } }
+                    if h.flag: Btn { width: 70px * P.u; height: 34px * P.u; text: "Equip"; primary: false; tapped => { root.act(6, h.id); } } } }
                 Rectangle { height: 40px * P.u; } } } } }
 
     // ================= notifications (bell) =================
@@ -378,7 +397,10 @@ export component App inherits Window {
                 if root.events.length > 0: Section { text: "Offers"; }
                 for e in root.events: Card { VerticalLayout { padding: 12px * P.u; spacing: 8px * P.u;
                     Text { text: e.title; color: P.fg; font-size: 14px * P.u; wrap: word-wrap; }
-                    if e.flag: HorizontalLayout { spacing: 8px * P.u; Btn { text: e.big; height: 38px * P.u; tapped => { root.ev-reply(e.id, 1); } } Btn { text: e.tag; height: 38px * P.u; primary: false; tapped => { root.ev-reply(e.id, 2); } } }
+                    if e.flag: VerticalLayout { spacing: 6px * P.u;
+                        Btn { text: e.big; height: 40px * P.u; tapped => { root.ev-reply(e.id, 1); } }
+                        if e.tag != "": Btn { text: e.tag; height: 40px * P.u; primary: false; tapped => { root.ev-reply(e.id, 2); } }
+                        if e.alt != "": Btn { text: e.alt; height: 40px * P.u; primary: false; tapped => { root.ev-reply(e.id, 3); } } }
                     if !e.flag: Text { text: e.sub; color: P.mut; font-size: 12px * P.u; } } }
                 if root.events.length > 0: Section { text: "Activity"; }
                 if root.notes.length == 0: Card { height: 70px * P.u; Text { text: "Nothing yet. Events, honors and milestones show up here."; color: P.mut; wrap: word-wrap; horizontal-alignment: center; vertical-alignment: center; } }
@@ -407,6 +429,38 @@ export component App inherits Window {
                     Section { text: "Output"; }
                     Card { VerticalLayout { padding: 12px * P.u; Text { text: root.dev-out == "" ? "Type help for every command." : root.dev-out; color: P.fg; font-size: 12px * P.u; wrap: word-wrap; } } }
                     Btn { text: "Lock"; primary: false; tapped => { root.dev-lock(); } } }
+                Rectangle { height: 40px * P.u; } } } } }
+
+    // ================= arcade =================
+    Screen { shown: root.screen == 9;
+        VerticalLayout {
+            Rectangle { height: root.top-pad; }
+            TopBar { title: "Arcade"; back => { root.arcade(2); } }
+            ScrollView { VerticalLayout { padding: 12px * P.u; spacing: 12px * P.u;
+                if root.arc-mode == 1: VerticalLayout { spacing: 12px * P.u;
+                    Section { text: "Edit Rush · cut " + root.rush-cut + " of 5"; }
+                    Text { text: "Tap Cut when the white marker is inside the green zone. Five good cuts give your next video up to +8 quality."; color: P.mut; font-size: 13px * P.u; wrap: word-wrap; }
+                    Card { height: 90px * P.u; Rectangle { x: 14px * P.u; width: parent.width - 28px * P.u; height: 40px * P.u; y: 25px * P.u; background: P.line; border-radius: 8px * P.u;
+                        Rectangle { x: (parent.width * root.rush-zone) - 0.1 * parent.width / 2; width: 0.1 * parent.width; height: parent.height; background: P.ok; border-radius: 6px * P.u; opacity: 0.85; }
+                        Rectangle { x: parent.width * (0.5 + 0.5 * Math.sin(animation-tick() / 1s * root.rush-speed * 1rad)) - 3px * P.u; width: 6px * P.u; height: parent.height + 12px * P.u; y: -6px * P.u; background: P.fg; border-radius: 3px * P.u; } } }
+                    Btn { text: "Cut!"; tapped => { root.rush-tap(0.5 + 0.5 * Math.sin(animation-tick() / 1s * root.rush-speed * 1rad)); } }
+                    Text { text: root.rush-msg; color: #d99a00; font-size: 14px * P.u; wrap: word-wrap; } }
+                if root.arc-mode == 2: VerticalLayout { spacing: 12px * P.u;
+                    Section { text: "Creator Quiz · question " + root.quiz-n + " of 5"; }
+                    Card { VerticalLayout { padding: 14px * P.u; Text { text: root.quiz-q; color: P.fg; font-size: 17px * P.u; font-weight: 700; wrap: word-wrap; } } }
+                    for o[i] in root.quiz-opts: Btn { text: o; primary: false; tapped => { root.quiz-answer(i); } }
+                    Text { text: root.quiz-msg; color: #d99a00; font-size: 14px * P.u; wrap: word-wrap; } }
+                if root.arc-mode == 0: VerticalLayout { spacing: 12px * P.u;
+                    Card { VerticalLayout { padding: 14px * P.u; spacing: 8px * P.u;
+                        Text { text: "Edit Rush"; color: P.fg; font-size: 18px * P.u; font-weight: 700; }
+                        Text { text: "A five-cut timing game. Your score boosts the quality of your next video by up to +8."; color: P.mut; font-size: 13px * P.u; wrap: word-wrap; }
+                        Btn { text: "Play"; tapped => { root.arcade(3); } } } }
+                    Card { VerticalLayout { padding: 14px * P.u; spacing: 8px * P.u;
+                        Text { text: "Creator Quiz"; color: P.fg; font-size: 18px * P.u; font-weight: 700; }
+                        Text { text: "Five questions. Every right answer pays cash and skill XP, and 5 of 5 pays a bonus."; color: P.mut; font-size: 13px * P.u; wrap: word-wrap; }
+                        Btn { text: "Play"; primary: false; tapped => { root.arcade(4); } } } }
+                    Text { text: root.arc-info; color: P.mut; font-size: 12px * P.u; wrap: word-wrap; }
+                    Text { text: root.rush-msg; color: #d99a00; font-size: 14px * P.u; wrap: word-wrap; } }
                 Rectangle { height: 40px * P.u; } } } } }
 
     // ================= video detail =================
@@ -449,7 +503,7 @@ if pg == 0: ScrollView {
     VerticalLayout { padding: 12px * P.u; spacing: 10px * P.u;
         if root.streak-days > 0: Card { height: 62px * P.u; HorizontalLayout { padding: 12px * P.u; spacing: 12px * P.u; alignment: start;
             Icon { kind: 9; size: 30px * P.u; }
-            VerticalLayout { alignment: center; Text { text: root.streak-days + (root.streak-days == 1 ? " day in a row" : " days in a row"); color: P.fg; font-size: 16px * P.u; font-weight: 700; } Text { text: "Come back tomorrow to keep your +25% views bonus"; color: P.mut; font-size: 12px * P.u; overflow: elide; } } } }
+            VerticalLayout { alignment: center; Text { text: root.streak-days + (root.streak-days == 1 ? " day in a row" : " days in a row"); color: P.fg; font-size: 16px * P.u; font-weight: 700; } Text { text: root.streak-next; color: P.mut; font-size: 12px * P.u; overflow: elide; } } } }
         if root.tip-on && root.videos.length == 0: Card { VerticalLayout { padding: 14px * P.u; spacing: 8px * P.u;
             Text { text: "Welcome to YouTube Sim"; color: P.fg; font-size: 16px * P.u; font-weight: 700; }
             Text { text: "1. Tap Create and upload a video. 2. Watch views and subs grow. 3. Check Studio for analytics. At 500 subs and 3,000 watch hours you can apply for monetization."; color: P.fg; font-size: 13px * P.u; wrap: word-wrap; }
@@ -459,7 +513,8 @@ if pg == 0: ScrollView {
             Rectangle { x: 4px * P.u; y: -36px * P.u; width: 80px * P.u; height: 80px * P.u; border-radius: 40px * P.u; background: P.bg; Avatar { letter: root.ch-initial; size: 72px * P.u; } }
             VerticalLayout { x: 96px * P.u; width: parent.width - 100px * P.u; alignment: center; spacing: 2px * P.u;
                 Text { text: root.channel; color: P.fg; font-size: 22px * P.u; font-weight: 800; overflow: elide; }
-                Text { text: root.handle + " · " + root.subs + " subscribers · " + root.vcount + " videos"; color: P.mut; font-size: 12px * P.u; overflow: elide; } } }
+                Text { text: root.handle + " · " + root.subs + " subscribers · " + root.vcount + " videos"; color: P.mut; font-size: 12px * P.u; overflow: elide; }
+                if root.title-text != "": Text { text: root.title-text; color: root.title-col; font-size: 12px * P.u; font-weight: 700; } } }
         HorizontalLayout { spacing: 8px * P.u; for t[i] in ["Home", "Videos", "Shorts", "Live"]: Chip { text: t; on: root.home-tab == i; tapped => { root.ui-set(0, i); } } }
         LineEdit { font-size: 16px * P.u; height: 46px * P.u; placeholder-text: "Search your videos"; edited(t) => { root.search(t); } }
         HorizontalLayout { spacing: 8px * P.u; for t[i] in ["All", "Popular", "Latest", "Trending"]: Chip { text: t; on: root.filter == i; tapped => { root.ui-set(1, i); } } }
@@ -628,7 +683,7 @@ if pg == 5: ScrollView {
             VerticalLayout { x: 88px * P.u; width: parent.width - 92px * P.u; alignment: center; spacing: 2px * P.u;
                 Text { text: root.channel; color: P.fg; font-size: 20px * P.u; font-weight: 800; overflow: elide; }
                 Text { text: root.handle + " · " + root.subs + " subscribers"; color: P.mut; font-size: 12px * P.u; overflow: elide; } } }
-        HorizontalLayout { spacing: 8px * P.u; for t[i] in ["Profile", "Settings"]: Chip { text: t; on: root.you-tab == i; tapped => { root.you-tab = i; } } }
+        HorizontalLayout { spacing: 8px * P.u; for t[i] in ["Profile", "Stats", "Settings"]: Chip { text: t; on: root.you-tab == i; tapped => { root.you-tab = i; } } }
         if root.you-tab == 0: VerticalLayout { spacing: 10px * P.u;
             Section { text: "Customize channel"; }
             LineEdit { font-size: 16px * P.u; height: 46px * P.u; placeholder-text: "Channel name"; text <=> root.yname; }
@@ -639,6 +694,9 @@ if pg == 5: ScrollView {
             LineEdit { font-size: 16px * P.u; height: 46px * P.u; placeholder-text: "Tell people what your channel is about"; text <=> root.ydesc; }
             Btn { text: "Save changes"; tapped => { root.save-profile(root.yname, root.yhandle, root.ydesc); } } }
         if root.you-tab == 1: VerticalLayout { spacing: 10px * P.u;
+            Section { text: "Lifetime stats"; }
+            Card { VerticalLayout { padding: 12px * P.u; spacing: 8px * P.u; for l in root.lifetime: HorizontalLayout { Text { text: l.title; color: P.mut; font-size: 13px * P.u; horizontal-stretch: 1; } Text { text: l.sub; color: P.fg; font-size: 13px * P.u; font-weight: 600; } } } } }
+        if root.you-tab == 2: VerticalLayout { spacing: 10px * P.u;
             Btn { text: "Open settings"; primary: false; tapped => { root.menu-settings(); } }
             Btn { text: "Save now"; primary: false; tapped => { root.setting(9, 0); } }
             Btn { text: "Version history"; primary: false; tapped => { root.history(); } }

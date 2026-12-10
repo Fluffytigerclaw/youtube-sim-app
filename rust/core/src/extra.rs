@@ -97,7 +97,7 @@ pub fn quality_parts(s: &State, mode: usize) -> Vec<(String, f64)> {
             let b = if o.boost[0] { 1.5 } else { 0. } + if o.boost[2] { 0.5 } else { 0. };
             v.push(("Starting quality".into(), 15.)); v.push(("Equipment".into(), eq * 9.)); v.push(("Format".into(), f.2 / 5.));
             v.push(("Effort".into(), EFFORTS[s.effort.min(2)].1)); v.push(("Production, script and hook".into(), prod));
-            v.push(("Boosters".into(), b)); v.push(("Staff".into(), staff)); v.push(("Skills".into(), skq)); v.push(("Studio decor".into(), dq)); v.push(("Bonuses".into(), s.qb));
+            v.push(("Boosters".into(), b)); v.push(("Staff".into(), staff)); v.push(("Skills".into(), skq)); v.push(("Studio decor".into(), dq)); v.push(("Bonuses".into(), s.qb)); v.push(("Arcade bonus".into(), s.nq)); v.push(("Burnout".into(), if s.bo > 0 { -10. } else { 0. }));
             v.push(("Average luck".into(), 22.5));
         }
         1 => {
@@ -272,3 +272,48 @@ mod tests {
         assert!(crate::save::validate(&s).is_ok(), "{:?}", crate::save::validate(&s));
     }
 }
+
+// ---------- arcade: Edit Rush and Creator Quiz ----------
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Arcade { pub day: u32, pub rush: u8, pub quiz: u8, pub rw: u32, pub qw: u32 }
+pub const ARCADE_DAILY: u8 = 3;
+pub fn arcade_day(s: &mut State) { let d = s.t / 24; if s.arc.day != d { s.arc.day = d; s.arc.rush = 0; s.arc.quiz = 0; } }
+pub fn rush_left(s: &State) -> u8 { if s.arc.day != s.t / 24 { ARCADE_DAILY } else { ARCADE_DAILY.saturating_sub(s.arc.rush) } }
+pub fn quiz_left(s: &State) -> u8 { if s.arc.day != s.t / 24 { ARCADE_DAILY } else { ARCADE_DAILY.saturating_sub(s.arc.quiz) } }
+/// Finish an Edit Rush round. `acc` is the accuracy (0..1) of each of the five cuts. Boosts your next video by up to +8 quality.
+pub fn rush_finish(s: &mut State, acc: &[f64; 5]) -> Result<String, String> {
+    arcade_day(s); if s.arc.rush >= ARCADE_DAILY { return Err("No Edit Rush plays left today".into()); }
+    s.arc.rush += 1; let avg = acc.iter().sum::<f64>() / 5.; let bonus = (avg * 8.).round();
+    s.nq = s.nq.max(bonus).min(8.); skill_xp(s, 4);
+    let perfect = acc.iter().all(|a| *a >= 0.8); if perfect { s.arc.rw += 1; }
+    Ok(format!("{}Your next video gets +{} quality.", if perfect { "Perfect cut! " } else { "" }, bonus as u32))
+}
+pub fn quiz_finish(s: &mut State, correct: u8) -> Result<String, String> {
+    arcade_day(s); if s.arc.quiz >= ARCADE_DAILY { return Err("No quiz plays left today".into()); }
+    s.arc.quiz += 1; let c = correct.min(5) as f64; let cash = c * 20. + if correct >= 5 { 60. } else { 0. };
+    s.cash += cash; s.total_earned += cash; skill_xp(s, correct as u32 * 3); if correct >= 5 { s.arc.qw += 1; }
+    Ok(format!("{correct} of 5 right. You earned ${cash:.0} and {} skill XP.", correct as u32 * 3))
+}
+pub const QUIZ: [(&str, [&str; 4], usize); 20] = [
+    ("What does CTR stand for?", ["Click-through rate", "Channel traffic ratio", "Content transfer rate", "Clip tracking record"], 0),
+    ("What is a thumbnail?", ["The preview image of a video", "A comment filter", "A kind of ad", "A playlist"], 0),
+    ("Which makes viewers more likely to keep watching?", ["A strong opening", "A very long intro", "A silent first minute", "A blurry video"], 0),
+    ("What is watch time?", ["Total time people spend watching", "How long a video is", "The upload time", "The number of likes"], 0),
+    ("Which usually helps a new channel grow the most?", ["Uploading regularly", "Deleting old videos", "Never using titles", "Uploading once a year"], 0),
+    ("What are chapters in a video?", ["Labelled sections you can jump to", "A paid feature", "A type of Short", "Background music"], 0),
+    ("What is a collab?", ["Making content together with another creator", "A copyright claim", "A monthly payment", "A kind of thumbnail"], 0),
+    ("What is a Short?", ["A very short vertical video", "A short comment", "A one-line title", "A small ad"], 0),
+    ("What does monetization let you do?", ["Earn money from your videos", "Delete comments faster", "Upload longer titles", "Hide your subscriber count"], 0),
+    ("What is a subscriber?", ["Someone who follows your channel", "A paid sponsor", "A video editor", "A comment bot"], 0),
+    ("Why do creators add tags and descriptions?", ["To help people find the video", "To make the video louder", "To lower the quality", "To hide the video"], 0),
+    ("What is a live stream?", ["Broadcasting in real time with chat", "A deleted video", "An old upload", "A thumbnail test"], 0),
+    ("What are Super Chats?", ["Paid messages highlighted in live chat", "Private messages", "Spam filters", "Video chapters"], 0),
+    ("What is a sponsorship?", ["A brand pays you to feature a product", "A free subscriber boost", "A policy strike", "A new camera"], 0),
+    ("Which is a good habit before uploading?", ["Check the title and thumbnail", "Skip editing", "Use a random title", "Delete the audio"], 0),
+    ("What does the algorithm do?", ["Decides which videos to suggest to people", "Edits your videos", "Pays your bills", "Writes your titles"], 0),
+    ("What is burnout?", ["Being exhausted from too much work", "A kind of ad", "A video format", "A sponsor deal"], 0),
+    ("What does quality affect in this game?", ["How viewers react to your video", "Only your balance", "Nothing", "Only the thumbnail color"], 0),
+    ("What is an end screen?", ["Suggestions shown at the end of a video", "The first scene", "A comment", "An intro"], 0),
+    ("What helps when your viewers ask questions in comments?", ["Replying to them", "Turning the video off", "Changing the title daily", "Ignoring everything"], 0),
+];

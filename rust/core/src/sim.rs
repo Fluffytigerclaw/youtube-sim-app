@@ -130,7 +130,8 @@ pub fn tick(s: &mut State) {
         if s.subs >= MILESTONES[i].0 {
             if i == 1 { continue; }
             s.ms = s.ms.max(i + 1);
-            s.note(format!("Milestone: {}", MILESTONES[i].1));
+            let c = crate::meta::AWARD_CASH[i]; if c > 0. { s.cash += c; s.total_earned += c; }
+            s.note(format!("Milestone: {}{}", MILESTONES[i].1, if c > 0. { format!(". Bonus ${:.0}", c) } else { String::new() }));
         }
     }
     s.hist.push(dv); if s.hist.len() > 60 { s.hist.remove(0); }
@@ -166,6 +167,7 @@ pub fn upload(s: &mut State, fmt: Fmt, topic: usize, title: &str, thumb: usize) 
     let (es, lp) = (s.opts.boost[3] && !short, s.opts.sboost[1] && short);
     let v = Video { id, t: s.t, title, topic, len: f.1, es, lp, q: qu, ctr, viral, ads: s.mon, cd: [8, 12, 20][ef] + if short { 0 } else { s.opts.boost[0] as u32 + s.opts.boost[1] as u32 }, fmt, ..Default::default() };
     s.vids.insert(0, v);
+    if !short { s.nq = 0.; s.bo = s.bo.saturating_sub(1); }
     s.season.tokens += 1; crate::extra::skill_xp(s, if short { 6 } else { 12 });
     if viral { s.note("Your new video is getting a lot of attention"); }
     Ok(id)

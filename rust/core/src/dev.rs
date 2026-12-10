@@ -53,9 +53,9 @@ pub fn run(s: &mut State, line: &str) -> String {
         "nocd" | "resetcd" => { for v in s.vids.iter_mut() { v.cd = 0; } s.last_live = None; "cooldowns cleared".into() }
         "spawn" | "event" => { let k = match a.first().map(|x| x.to_lowercase()).as_deref() { Some("sponsor") | Some("spon") => 1u8, Some("drama") => 2, _ => 0 };
             s.eid += 1; let (id, t) = (s.eid, s.t);
-            let e = match k { 1 => { let g = (50. + s.subs as f64 * 0.15).round(); Ev { id, k, x: format!("A brand offers ${} to feature their product on your channel.", g as u64), g, t, s: 0 } }
-                2 => Ev { id, k, x: meta::DRAMA[0].into(), g: 0., t, s: 0 },
-                _ => { let g = (10. + s.subs as f64 * 0.03).round(); Ev { id, k, x: format!("A creator wants to collab with you. Accepting could bring about {} new subscribers.", g as u64), g, t, s: 0 } } };
+            let e = match k { 1 => { let g = (50. + s.subs as f64 * 0.15).round(); Ev { id, k, x: format!("A brand offers ${} to feature their product on your channel.", g as u64), g, t, s: 0, ..Default::default() } }
+                2 => Ev { id, k, x: meta::DRAMA[0].into(), g: 0., t, s: 0, id2: String::new(), ch: vec![] },
+                _ => { let g = (10. + s.subs as f64 * 0.03).round(); Ev { id, k, x: format!("A creator wants to collab with you. Accepting could bring about {} new subscribers.", g as u64), g, t, s: 0, ..Default::default() } } };
             s.ev.insert(0, e); s.ev.truncate(10); "offer added. Check the bell".into() }
         "trend" => { let tp = num(a.first()) as usize % 12; s.trend = Some((tp, s.t + 72)); format!("{} is trending", TOPICS[tp]) }
         "algo" => { let up = a.first().map_or(true, |x| *x != "down"); s.alg = Some((if up { 1.15 } else { 0.85 }, s.t + 72)); format!("algorithm {}", if up { "up" } else { "down" }) }
