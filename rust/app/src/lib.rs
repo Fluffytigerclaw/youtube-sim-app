@@ -68,7 +68,7 @@ fn clen(v: &ytsim_core::Video) -> String { if v.live { format!("{}:00", v.len as
 fn vitem(v: &ytsim_core::Video, now_t: u32, likes: bool) -> Item {
     let meta = if likes { format!("{} views · {} likes", n(v.views as f64), n(v.likes)) } else { format!("{} views · {}{}", n(v.views as f64), age_h(v.t, now_t), if v.live { " · Live" } else { "" }) };
     Item { title: v.title.clone().into(), sub: meta.into(), frac: (v.q / 100.) as f32, flag: v.viral || v.q >= 70., col: topic_col(v.topic), tag: clen(v).into(),
-        big: TOPICS[v.topic % 12].to_uppercase().into(), kind: if v.live { 2 } else if v.fmt.is_short() { 1 } else { 0 }, id: v.id as i32 }
+        big: TOPICS[v.topic % 12].to_uppercase().into(), kind: if v.live { 2 } else if v.fmt.is_short() { 1 } else { 0 }, id: v.id as i32, ..Default::default() }
 }
 fn quality_label(q: f64) -> &'static str { if q < 30. { "Rough" } else if q < 50. { "Okay" } else if q < 65. { "Decent" } else if q < 80. { "Good" } else if q < 92. { "Great" } else { "Masterpiece" } }
 fn chart(h: &[u64]) -> String {
