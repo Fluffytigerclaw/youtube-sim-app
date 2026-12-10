@@ -7,8 +7,8 @@ pub const SLOTS: usize = 3;
 
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(default)]
-pub struct Settings { pub theme: usize, pub tip_seen: bool, pub accent: usize, pub amoled: bool, pub anim: bool, pub full_nums: bool, pub autosave: usize, pub auto_update: bool, pub last_slot: usize }
-impl Default for Settings { fn default() -> Self { Settings { theme: 0, tip_seen: false, accent: 0, amoled: false, anim: true, full_nums: false, autosave: 1, auto_update: true, last_slot: 0 } } }
+pub struct Settings { pub dev_hash: String, pub theme: usize, pub tip_seen: bool, pub accent: usize, pub amoled: bool, pub anim: bool, pub full_nums: bool, pub autosave: usize, pub auto_update: bool, pub last_slot: usize }
+impl Default for Settings { fn default() -> Self { Settings { dev_hash: String::new(), theme: 0, tip_seen: false, accent: 0, amoled: false, anim: true, full_nums: false, autosave: 1, auto_update: true, last_slot: 0 } } }
 impl Settings { pub fn autosave_secs(&self) -> u64 { [10, 30, 60][self.autosave.min(2)] } }
 
 #[derive(Clone, PartialEq)]

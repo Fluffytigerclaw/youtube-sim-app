@@ -247,6 +247,13 @@ pub fn race_daily(s: &mut State) {
 mod tests {
     use super::*;
     use crate::sim;
+    #[test] fn dev_menu() {
+        let mut s = State::new(3); for _ in 0..24 { sim::tick(&mut s); }
+        assert!(crate::dev::run(&mut s, "addcash 5k").contains("5000"));
+        assert!(crate::dev::run(&mut s, "gear 3").contains("3")); assert!(crate::dev::run(&mut s, "nonsense").starts_with("Unknown"));
+        assert!(crate::dev::run(&mut s, "repeat 3 addsubs 2k").contains("ran 3")); assert!(s.subs >= 6000);
+        assert!(s.cheats > 0 && crate::save::validate(&s).is_ok());
+    }
     #[test] fn live_skills_decor_season_race() {
         let mut s = State::new(11); s.cash = 5000.; s.total_earned = 5000.;
         for d in 0..60u32 { if d % 2 == 0 { let _ = sim::upload(&mut s, Fmt::Vlog, 1, "", 0); } for _ in 0..24 { sim::tick(&mut s); } }

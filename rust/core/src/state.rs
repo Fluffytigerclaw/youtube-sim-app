@@ -55,6 +55,7 @@ pub struct State {
     #[serde(default)] pub handle: String, #[serde(default)] pub desc: String, #[serde(default)] pub banner: usize, #[serde(default)] pub seen_t: u32,
     #[serde(default)] pub ev: Vec<Ev>, #[serde(default)] pub eid: u32,
     #[serde(default)] pub tut_done: u8, #[serde(default)] pub tut_on: bool, #[serde(default)] pub tut_ch: u8,
+    #[serde(default)] pub cheats: u32, #[serde(default)] pub god: f64, #[serde(default)] pub inf: bool,
     #[serde(default)] pub rev: u64,                         // save counter, only ever goes up
     #[serde(default)] pub play_secs: u64,
 }
@@ -65,7 +66,7 @@ impl State {
             team: Team::default(), qb: 0., effort: 1, notes: vec![], rng: Rng::new(seed), next_id: 1,
             trend: None, alg: None, rb: 0, honors: vec![], goal_day: u32::MAX, goal_up0: 0, goal_s0: 0, goal_v0: 0, goal_done: false,
             login_day: 0, streak: 0, rivals: vec![], last_real: 0, rate: 0, total_earned: 0., rev: 0, play_secs: 0,
-            ev: vec![], eid: 0, tut_done: 0, tut_on: true, tut_ch: 0, handle: String::new(), desc: String::new(), banner: 0, seen_t: 0, opts: Default::default(), skl: Default::default(), decor: [false; 10], season: Default::default(), race: None, race_w: 0, race_n: 0, pp: 0,
+            cheats: 0, god: 0., inf: false, ev: vec![], eid: 0, tut_done: 0, tut_on: true, tut_ch: 0, handle: String::new(), desc: String::new(), banner: 0, seen_t: 0, opts: Default::default(), skl: Default::default(), decor: [false; 10], season: Default::default(), race: None, race_w: 0, race_n: 0, pp: 0,
             live: None, last_live: None, supers: 0. }
     }
     /// equipment level = number of owned upgrades

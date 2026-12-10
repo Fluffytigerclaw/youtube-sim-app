@@ -2,11 +2,12 @@
  {
   "v": "next",
   "d": "",
-  "t": "Right-sized interface",
+  "t": "Advanced settings are back",
   "items": [
-   "The whole interface now scales to your screen, so text, buttons and cards are the right size on any phone",
-   "The top bar and bottom menu now respect the status bar and the gesture bar instead of using a fixed gap",
-   "Bigger tap targets for chips, bigger text fields and a roomier layout"
+   "Advanced settings (the old cheat menu) is back: Settings, then Advanced settings. The first time you open it you set your own code",
+   "A console with about 60 commands: stats, subs, addsubs, cash, addcash, hours, views, supers, monetize, viral, boost, gear, skills, decor, skip, setday, speed, nocd, spawn, trend, algo, delvid, hire, achall, golive, endlive, viewers, hype, complete, race, season, god, inf, repeat and more. Type help in the console for the full list",
+   "Quick action buttons: add cash, add subscribers, skip a day or a week, monetize, make a video viral, max gear, unlock honors, reset cooldowns, hire everyone, repair save",
+   "Using it marks the slot as \"cheats used\". Your save files stay signed, so they still cannot be edited from outside the game"
   ]
  }
 ]

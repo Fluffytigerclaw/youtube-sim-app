@@ -13,7 +13,7 @@ const B: [u8; 16] = [0x2e, 0x91, 0x4c, 0xf0, 0x73, 0x0a, 0xb5, 0x68, 0xd9, 0x37,
 const MASK: u8 = 0xa7;
 
 #[derive(Clone, Debug, Serialize, Deserialize, Default, PartialEq)]
-pub struct Meta { pub v: u32, pub slot: u8, pub rev: u64, pub name: String, pub subs: u64, pub day: u32, pub play: u64, pub saved: u64, pub nonce: String }
+pub struct Meta { #[serde(default)] pub cheats: u32, pub v: u32, pub slot: u8, pub rev: u64, pub name: String, pub subs: u64, pub day: u32, pub play: u64, pub saved: u64, pub nonce: String }
 
 #[derive(Debug, PartialEq)]
 pub enum SaveErr { Corrupt, Tampered, Implausible(String) }
@@ -41,7 +41,7 @@ fn mac(key: &[u8; 32], head: &str, body: &str) -> String {
 }
 
 pub fn seal(key: &[u8; 32], slot: u8, now: u64, nonce: &str, st: &State) -> String {
-    let meta = Meta { v: 3, slot, rev: st.rev, name: st.ch.clone(), subs: st.subs, day: st.t / 24 + 1, play: st.play_secs, saved: now, nonce: nonce.into() };
+    let meta = Meta { cheats: st.cheats, v: 3, slot, rev: st.rev, name: st.ch.clone(), subs: st.subs, day: st.t / 24 + 1, play: st.play_secs, saved: now, nonce: nonce.into() };
     let head = serde_json::to_string(&meta).unwrap_or_default();
     let mut data = st.to_json().into_bytes();
     let ks = stream(key, nonce, data.len()); for (d, k) in data.iter_mut().zip(ks) { *d ^= k; }
@@ -70,13 +70,13 @@ pub fn open(key: &[u8; 32], text: &str) -> Result<(Meta, State), SaveErr> {
 pub fn validate(s: &State) -> Result<(), String> {
     let fin = [s.hours, s.hrs_l, s.cash, s.mom, s.sf, s.lf, s.total_earned];
     if fin.iter().any(|x| !x.is_finite()) { return Err("not a number".into()); }
-    if s.cash > s.total_earned + 25. * s.honors.len() as f64 + 1. { return Err("balance".into()); }
+    if s.cheats == 0 && s.cash > s.total_earned + 25. * s.honors.len() as f64 + 1. { return Err("balance".into()); }
     if s.vids.iter().any(|v| v.t > s.t) { return Err("time".into()); }
     if s.vids.len() > 4000 || s.subs > 5_000_000_000 || s.views > 50_000_000_000_000 { return Err("size".into()); }
-    if s.vids.iter().map(|v| v.views).sum::<u64>() != s.views && s.vids.len() < 4000 { /* videos may be removed later; only flag if videos claim more than total */
+    if s.cheats == 0 && s.vids.iter().map(|v| v.views).sum::<u64>() != s.views && s.vids.len() < 4000 { /* videos may be removed later; only flag if videos claim more than total */
         if s.vids.iter().map(|v| v.views).sum::<u64>() > s.views { return Err("views".into()); } }
-    if s.subs as f64 > s.views as f64 * 1.0 + 100_000. { return Err("subscribers".into()); }
-    if s.hrs_l > s.hours + 1. { return Err("hours".into()); }
+    if s.cheats == 0 && s.subs as f64 > s.views as f64 * 1.0 + 100_000. { return Err("subscribers".into()); }
+    if s.cheats == 0 && s.hrs_l > s.hours + 1. { return Err("hours".into()); }
     Ok(())
 }
 

@@ -37,7 +37,7 @@ struct App_ {
     st: State, slot: usize, store: Store, set: Settings, up: Updater, status: String, toast_until: u64,
     fmt: usize, topic: usize, slot_msg: String, pending: Option<(char, usize, u64)>, wipe_at: u64, crash_text: String,
     settings_from: i32, snapshot: Option<State>, last_save: u64, safe_mode: bool,
-    open_vid: Option<u32>, vd_confirm: u64, home_tab: usize, filter: usize, query: String, c_filter: usize, c_sort: usize, cquery: String, last_cash: f64, cash_up_until: u64,
+    open_vid: Option<u32>, vd_confirm: u64, dev_open: bool, dev_log: Vec<String>, home_tab: usize, filter: usize, query: String, c_filter: usize, c_sort: usize, cquery: String, last_cash: f64, cash_up_until: u64,
 }
 
 fn theme(ui: &App, set: &Settings) {
@@ -54,7 +54,7 @@ fn theme(ui: &App, set: &Settings) {
 fn slot_items(a: &App_) -> Vec<Item> {
     (1..=SLOTS).map(|i| {
         let info = a.store.info(i);
-        let (tag, col) = match &info.status { Status::Empty => ("Empty".to_string(), Color::from_rgb_u8(154, 154, 159)), Status::Verified => ("Verified".into(), Color::from_rgb_u8(61, 220, 132)),
+        let (tag, col) = match &info.status { Status::Empty => ("Empty".to_string(), Color::from_rgb_u8(154, 154, 159)), Status::Verified => (if info.meta.as_ref().map_or(false, |m| m.cheats > 0) { "Verified · cheats used" } else { "Verified" }.into(), Color::from_rgb_u8(61, 220, 132)),
             Status::Recovered => ("Restored from backup".into(), Color::from_rgb_u8(255, 201, 60)), Status::Damaged => ("Damaged. Cannot be opened".into(), Color::from_rgb_u8(255, 90, 80)),
             Status::Modified(e) => (format!("Rejected: {e}"), Color::from_rgb_u8(255, 90, 80)) };
         let (title, sub) = match &info.meta { Some(m) => (format!("Slot {i} · {}", m.name), format!("{} subscribers · Day {} · played {} · saved {}", n(m.subs as f64), m.day, played(m.play), ago(m.saved))),
@@ -146,6 +146,9 @@ fn refresh(ui: &App, a: &App_) {
         ui.set_chat(model(l.msgs.iter().rev().take(25).rev().map(|m| Item { title: m.0.clone().into(), sub: m.1.clone().into(), flag: m.2 > 0., ..Default::default() }).collect()));
     } else { ui.set_live_on(false); }
 
+    ui.set_dev_state(if a.dev_open { 2 } else if a.set.dev_hash.is_empty() { 0 } else { 1 });
+    ui.set_dev_out(a.dev_log.iter().rev().take(40).rev().cloned().collect::<Vec<_>>().join("\n").into());
+    ui.set_dev_quick(model(ytsim_core::dev::QUICK.iter().map(|(t, c)| item(*t, *c)).collect()));
     // ---- offers, tutorial, video detail
     ui.set_events(model(s.ev.iter().map(|e| Item { title: e.x.clone().into(), flag: e.s == 0, id: e.id as i32,
         big: if e.k == 2 { "Apologize" } else { "Accept" }.into(), tag: if e.k == 2 { "Ignore" } else { "Decline" }.into(),
@@ -250,7 +253,7 @@ pub fn run(dir: PathBuf) {
     let crash_text = store.crash_log();
     let mut a = App_ { st: State::new(1), slot: 0, store, set, up: Updater::new(), status: String::new(), toast_until: 0, fmt: 1, topic: 0, slot_msg: String::new(),
         pending: None, wipe_at: 0, crash_text: String::new(), settings_from: 0, snapshot: None, last_save: 0, safe_mode: boots >= 3,
-        open_vid: None, vd_confirm: 0, home_tab: 0, filter: 0, query: String::new(), c_filter: 0, c_sort: 0, cquery: String::new(), last_cash: 0., cash_up_until: 0 };
+        open_vid: None, vd_confirm: 0, dev_open: false, dev_log: vec![], home_tab: 0, filter: 0, query: String::new(), c_filter: 0, c_sort: 0, cquery: String::new(), last_cash: 0., cash_up_until: 0 };
     if a.safe_mode { say(&mut a, "Safe mode: the game closed unexpectedly several times. Check Settings, Data and safety."); }
     else if !crash_text.is_empty() { say(&mut a, "The game recovered from an earlier crash"); }
     let nt = now(); if a.set.auto_update { a.up.check(false, nt); }
@@ -278,7 +281,7 @@ pub fn run(dir: PathBuf) {
     cb!(on_menu_load, |a, ui,| { a.slot_msg.clear(); a.pending = None; ui.set_slot_mode(0); ui.set_screen(2); });
     cb!(on_menu_new, |a, ui,| { a.slot_msg.clear(); a.pending = None; ui.set_slot_mode(1); ui.set_screen(3); });
     cb!(on_menu_settings, |a, ui,| { a.settings_from = ui.get_screen(); ui.set_screen(4); });
-    cb!(on_back, |a, ui,| { let to = match ui.get_screen() { 4 => if a.settings_from == 1 { 1 } else { 0 }, 5 | 6 | 7 => 1, _ => 0 }; ui.set_screen(to); });
+    cb!(on_back, |a, ui,| { let to = match ui.get_screen() { 4 => if a.settings_from == 1 { 1 } else { 0 }, 5 | 6 | 7 => 1, 8 => 4, _ => 0 }; ui.set_screen(to); });
     cb!(on_to_menu, |a, ui,| { do_save(a); ui.set_screen(0); });
     cb!(on_slot_pick, |a, ui, i, name| { let i = i as usize; let t = now();
         if ui.get_screen() == 2 {
@@ -337,6 +340,14 @@ pub fn run(dir: PathBuf) {
         1 => { let ch = a.st.tut_ch as usize; let r = meta::tut_finish(&mut a.st, ch); if r > 0. { say(a, format!("Chapter complete: +${:.0}", r)); } if ch >= 6 { a.st.tut_on = false; } else { a.st.tut_ch += 1; } do_save(a); }
         2 => { a.st.tut_on = false; do_save(a); }
         _ => { a.st.tut_on = true; a.st.tut_ch = 0; ui.set_page(0); } } });
+
+    cb!(on_dev_unlock, |a, ui, code| { let c = code.trim(); let h = save::derive_key(c.as_bytes(), 99).iter().take(8).map(|b| format!("{b:02x}")).collect::<String>();
+        if a.set.dev_hash.is_empty() { if c.chars().count() < 4 { ui.set_dev_msg("Use at least 4 characters".into()); } else { a.set.dev_hash = h; a.store.save_settings(&a.set); a.dev_open = true; ui.set_dev_msg("".into()); } }
+        else if a.set.dev_hash == h { a.dev_open = true; ui.set_dev_msg("".into()); } else { ui.set_dev_msg("Wrong code".into()); } ui.set_dev_code("".into()); });
+    cb!(on_dev_run, |a, ui, line| { if !a.dev_open { return; } let l = line.trim().to_string(); if l.is_empty() { return; }
+        if a.slot == 0 { a.dev_log.push(format!("> {l}")); a.dev_log.push("Start a game first (Start or Load)".into()); } else {
+            let out = ytsim_core::dev::run(&mut a.st, &l); a.dev_log.push(format!("> {l}")); a.dev_log.push(out); if a.dev_log.len() > 200 { a.dev_log.drain(..100); } do_save(a); } });
+    cb!(on_dev_lock, |a, ui,| { a.dev_open = false; });
 
     // game clock, autosave, updater polling
     let timer = Timer::default();

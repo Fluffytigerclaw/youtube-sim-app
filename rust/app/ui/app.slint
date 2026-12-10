@@ -222,6 +222,7 @@ export component App inherits Window {
     in property <string> status; in property <string> toast; in property <string> version; in property <string> menu-sub; in property <string> menu-ver;
     in property <string> streak-text; in property <int> streak-days; in property <int> notif-count; in property <int> banner; in property <bool> tip-on;
     in property <string> vcount;
+    in property <int> dev-state; in property <string> dev-out; in property <string> dev-msg; in property <[Item]> dev-quick; in-out property <string> dev-line; in-out property <string> dev-code;
     in property <[Item]> events; in property <bool> tut-on; in property <int> tut-ch; in property <string> tut-title; in property <string> tut-body; in property <float> tut-prog;
     in property <string> vd-title; in property <[Item]> vd-rows; in property <int> vd-id; in property <bool> vd-confirm; in property <color> vd-col; in property <string> vd-big;
     in property <[Item]> videos; in property <[Item]> shorts-list; in property <[Item]> content; in property <[Item]> goals; in property <[Item]> notes;
@@ -257,6 +258,7 @@ export component App inherits Window {
     callback upload(int, int, string); callback act(int, int); callback set-rate(int); callback pick(int, int);
     callback opt(int, int); callback go-live(int, string); callback live-act(int);
     callback ui-set(int, int); callback search(string); callback csearch(string); callback save-profile(string, string, string); callback banner-pick(int);
+    callback dev-unlock(string); callback dev-run(string); callback dev-lock();
     callback ev-reply(int, int); callback tut(int); callback video-delete(int);
     callback tip-dismiss(); callback open-bell(); callback open-video(int);
     callback setting(int, int); callback wipe(); callback show-crash(); callback clear-crash(); callback history();
@@ -323,6 +325,8 @@ export component App inherits Window {
                 Btn { text: "Check for updates"; primary: false; tapped => { root.check-update(); } }
                 Btn { text: "Version history"; primary: false; tapped => { root.history(); } }
                 Text { text: root.status; color: #ffb300; font-size: 13px * P.u; wrap: word-wrap; }
+                Section { text: "Advanced"; }
+                Btn { text: "Advanced settings"; primary: false; tapped => { root.screen = 8; } }
                 Section { text: "Data and safety"; }
                 Text { text: "Saves are encrypted and signed. Edited, copied or impossible saves are refused, and the game keeps a backup of each slot."; color: P.mut; font-size: 12px * P.u; wrap: word-wrap; }
                 Btn { text: "Crash log"; primary: false; tapped => { root.show-crash(); } }
@@ -379,6 +383,30 @@ export component App inherits Window {
                 if root.events.length > 0: Section { text: "Activity"; }
                 if root.notes.length == 0: Card { height: 70px * P.u; Text { text: "Nothing yet. Events, honors and milestones show up here."; color: P.mut; wrap: word-wrap; horizontal-alignment: center; vertical-alignment: center; } }
                 for n in root.notes: Card { VerticalLayout { padding: 12px * P.u; Text { text: n.title; color: P.fg; font-size: 14px * P.u; wrap: word-wrap; } } }
+                Rectangle { height: 40px * P.u; } } } } }
+
+    // ================= advanced settings (dev menu) =================
+    Screen { shown: root.screen == 8;
+        VerticalLayout {
+            Rectangle { height: root.top-pad; }
+            TopBar { title: "Advanced settings"; back => { root.back(); } }
+            ScrollView { VerticalLayout { padding: 12px * P.u; spacing: 10px * P.u;
+                if root.dev-state != 2: Card { VerticalLayout { padding: 14px * P.u; spacing: 10px * P.u;
+                    Text { text: root.dev-state == 0 ? "Set a code to protect this menu" : "Enter your code"; color: P.fg; font-size: 16px * P.u; font-weight: 700; }
+                    Text { text: "Changes made here mark the save as \"cheats used\". Your save files stay signed and protected from outside editing."; color: P.mut; font-size: 12px * P.u; wrap: word-wrap; }
+                    LineEdit { font-size: 16px * P.u; height: 46px * P.u; input-type: InputType.password; placeholder-text: "Code"; text <=> root.dev-code; accepted(t) => { root.dev-unlock(t); } }
+                    Btn { text: root.dev-state == 0 ? "Set code and unlock" : "Unlock"; tapped => { root.dev-unlock(root.dev-code); } }
+                    Text { text: root.dev-msg; color: #ffb300; font-size: 13px * P.u; wrap: word-wrap; } } }
+                if root.dev-state == 2: VerticalLayout { spacing: 10px * P.u;
+                    Section { text: "Console"; }
+                    LineEdit { font-size: 16px * P.u; height: 46px * P.u; placeholder-text: "Command, for example addcash 1000 or help"; text <=> root.dev-line; accepted(t) => { root.dev-run(t); root.dev-line = ""; } }
+                    Btn { text: "Run"; tapped => { root.dev-run(root.dev-line); root.dev-line = ""; } }
+                    Section { text: "Quick actions"; }
+                    VerticalLayout { spacing: 6px * P.u; for r in [0, 1, 2, 3, 4, 5]: HorizontalLayout { spacing: 6px * P.u;
+                        for c in [0, 1]: Rectangle { if r * 2 + c < root.dev-quick.length: Chip { text: root.dev-quick[r * 2 + c].title; on: false; tapped => { root.dev-run(root.dev-quick[r * 2 + c].sub); } } } } }
+                    Section { text: "Output"; }
+                    Card { VerticalLayout { padding: 12px * P.u; Text { text: root.dev-out == "" ? "Type help for every command." : root.dev-out; color: P.fg; font-size: 12px * P.u; wrap: word-wrap; } } }
+                    Btn { text: "Lock"; primary: false; tapped => { root.dev-lock(); } } }
                 Rectangle { height: 40px * P.u; } } } } }
 
     // ================= video detail =================

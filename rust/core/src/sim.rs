@@ -20,7 +20,7 @@ pub fn vsim(s: &mut State, vi: usize, age: f64) -> [f64; 4] {
     let mul = (1. + s.honors.len() as f64 * 0.01)
         * if s.trend.map_or(false, |(tp, u)| u > s.t && tp == topic0) { 1.5 } else { 1. }
         * s.alg.map_or(1., |(m, u)| if u > s.t { m } else { 1. })
-        * if s.rb > s.t { 1.25 } else { 1. } * crate::extra::views_mult(s);
+        * if s.rb > s.t { 1.25 } else { 1. } * crate::extra::views_mult(s) * if s.god > 1. { s.god } else { 1. };
     let (idle_slow, t) = (s.vids.first().map_or(false, |v| s.t - v.t > 168), s.t);
     let v = &mut s.vids[vi];
     let mul = mul * if v.vb > t { 8. } else { 1. };
@@ -135,6 +135,7 @@ pub fn tick(s: &mut State) {
     }
     s.hist.push(dv); if s.hist.len() > 60 { s.hist.remove(0); }
     s.total_earned += dm;
+    if s.inf { s.cash = s.cash.max(1e9); s.total_earned = s.total_earned.max(s.cash); }
     crate::meta::hourly(s);
 }
 
