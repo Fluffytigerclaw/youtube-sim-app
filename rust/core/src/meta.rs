@@ -26,6 +26,7 @@ pub const HONORS: &[Honor] = &[
     ("first", "First upload", "Upload a video", None, |s| !s.vids.is_empty()),
     ("v10", "Content machine", "Upload 10 videos", None, |s| s.vids.len() >= 10),
     ("v50", "Studio regular", "Upload 50 videos", None, |s| s.vids.len() >= 50),
+    ("rep", "Fan favorite", "Reply to 10 comments", None, |s| s.rp >= 10),
     ("sh5", "Short stuff", "Upload 5 Shorts", None, |s| s.vids.iter().filter(|v| v.fmt.is_short()).count() >= 5),
     ("s100", "Creator Award", "Reach 100 subscribers", None, |s| s.subs >= 100),
     ("s500", "Partner material", "Reach 500 subscribers", None, |s| s.subs >= 500),

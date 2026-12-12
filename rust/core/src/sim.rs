@@ -61,7 +61,7 @@ pub fn vsim(s: &mut State, vi: usize, age: f64) -> [f64; 4] {
 pub fn tick(s: &mut State) {
     s.t += 1;
     let (mut dv, mut dh, mut dhl, mut ds, mut dl, mut dm) = (0u64, 0f64, 0f64, 0f64, 0f64, 0f64);
-    let n = s.vids.len();
+    let n = s.vids.len(); let mut cm_spawn: Vec<usize> = vec![];
     for i in 0..n {
         let (id, t0) = (s.vids[i].id, s.vids[i].t);
         let ag0 = s.t - t0;
@@ -70,7 +70,7 @@ pub fn tick(s: &mut State) {
         let sh = s.vids[i].fmt.is_short();
         let q3 = vsim(s, i, ag0 as f64);
         let tf = aud_f(s.t, sh);
-        let (r1, r2, r3) = (s.rng.noise(), s.rng.noise(), s.rng.noise());
+        let (r1, r2, r3) = (s.rng.noise(), s.rng.noise(), s.rng.noise()); let rcm = s.rng.u();
         let (a1, a2, a3) = (q3[0] * r1 * tf * sk, q3[1] * r2 * tf * sk, q3[2] * r3 * tf * sk);
         let tot = a1 + a2 + a3;
         let eq = s.eq();
@@ -83,7 +83,7 @@ pub fn tick(s: &mut State) {
         v.acc += tot;
         let vw = v.acc.floor(); v.acc -= vw; v.views += vw as u64;
         v.likes += vw * (0.018 + v.q / 100. * 0.04);
-        dv += vw as u64;
+        dv += vw as u64; if rcm < vw * 0.004 { cm_spawn.push(i); }
         v.imp += q3[3] * sk;
         if tot > 0. { let f = vw / tot; v.tsub += a1 * f; v.tbr += a2 * f; v.tsr += a3 * f; }
         let hh = vw * v.len.min(v.len * (0.25 + v.q / 200.).max(0.12) * if sh { 1. } else { rlf(v.len) }) / 60.;
@@ -104,9 +104,11 @@ pub fn tick(s: &mut State) {
             s.mom = (s.mom + (pf.clamp(0.4, 1.8) - s.mom) * 0.25).clamp(0.6, 1.4);
         }
     }
+    for i in cm_spawn { crate::comm::add_comment(s, i, None); }
     s.hrs_l += dhl;
     s.sf += ds;
     let ns = s.sf.floor(); s.sf -= ns; s.subs += ns as u64;
+    if ns > 0. && !s.vids.is_empty() { crate::comm::add_comment(s, 0, Some("Subscribed")); }
     if s.subs >= 20 {
         if let Some(f) = s.vids.first() {
             let idle = (s.t - f.t) as f64;

@@ -37,7 +37,7 @@ struct App_ {
     st: State, slot: usize, store: Store, set: Settings, up: Updater, status: String, toast_until: u64,
     fmt: usize, topic: usize, slot_msg: String, pending: Option<(char, usize, u64)>, wipe_at: u64, crash_text: String,
     settings_from: i32, snapshot: Option<State>, last_save: u64, safe_mode: bool,
-    h_filter: usize, rush: Option<(u8, [f64; 5], f64)>, quiz: Option<(Vec<usize>, Vec<Vec<usize>>, usize, u8)>, arc_msg: String, arc_mode: u8, open_vid: Option<u32>, vd_confirm: u64, dev_open: bool, dev_log: Vec<String>, home_tab: usize, filter: usize, query: String, c_filter: usize, c_sort: usize, cquery: String, last_cash: f64, cash_up_until: u64,
+    cm_filter: usize, reply_id: u32, h_filter: usize, rush: Option<(u8, [f64; 5], f64)>, quiz: Option<(Vec<usize>, Vec<Vec<usize>>, usize, u8)>, arc_msg: String, arc_mode: u8, open_vid: Option<u32>, vd_confirm: u64, dev_open: bool, dev_log: Vec<String>, home_tab: usize, filter: usize, query: String, c_filter: usize, c_sort: usize, cquery: String, last_cash: f64, cash_up_until: u64,
 }
 
 fn theme(ui: &App, set: &Settings) {
@@ -186,6 +186,14 @@ fn refresh(ui: &App, a: &App_) {
     ui.set_earn(model(vec![if s.mon { item("Monetization", "Approved. New videos earn ad money.") }
         else if s.applied_at > 0 { item("Monetization", "Application under review (about a day)") }
         else { Item { title: "Monetization".into(), sub: format!("Needs 500 subs ({}), 3,000 public watch hours ({}) and 3 uploads in 90 days", n(s.subs as f64), n(s.hrs_l)).into(), tag: if elig { "Apply".into() } else { "".into() }, ..Default::default() } }]));
+    let vtitle = |id: u32| s.vids.iter().find(|v| v.id == id).map(|v| v.title.clone()).unwrap_or_else(|| "a deleted video".into());
+    let unreplied = s.cm.iter().filter(|c| !c.r).count();
+    ui.set_cm_filter(a.cm_filter as i32); ui.set_reply_id(a.reply_id as i32);
+    ui.set_cm_summary(format!("{} recent comments, {} waiting for a reply. You have replied to {} comments in total. Each first reply gives a little subscriber progress.", s.cm.len(), unreplied, s.rp).into());
+    ui.set_comments(model(s.cm.iter().filter(|c| match a.cm_filter { 1 => !c.r, 2 => c.sp > 0., _ => true }).take(40).map(|c| Item {
+        title: format!("{} on {}", c.u, vtitle(c.v)).into(), sub: c.x.clone().into(), flag: c.r, id: c.id as i32, kind: if c.sp > 0. { 2 } else if c.lk { 1 } else { 0 },
+        alt: format!("${:.0}", c.sp).into(), tag: format!("{} {}", if c.lk { "Liked" } else { "Like" }, n((c.lc + c.lk as u32) as f64)).into(),
+        big: c.rep.iter().map(|r| format!("{}: {}{}", if r.you { "You" } else { c.u.as_str() }, r.x, if r.liked { " (liked by the viewer)" } else { "" })).collect::<Vec<_>>().join("\n").into(), ..Default::default() }).collect()));
     let tc = |t: char| match t { 'B' => Color::from_rgb_u8(205, 127, 50), 'S' => Color::from_rgb_u8(160, 170, 185), 'G' => Color::from_rgb_u8(230, 170, 20), 'P' => Color::from_rgb_u8(40, 190, 180), _ => Color::from_rgb_u8(190, 80, 255) };
     let total_h = meta::HONORS.len();
     ui.set_h_filter(a.h_filter as i32);
@@ -278,7 +286,7 @@ pub fn run(dir: PathBuf) {
     let crash_text = store.crash_log();
     let mut a = App_ { st: State::new(1), slot: 0, store, set, up: Updater::new(), status: String::new(), toast_until: 0, fmt: 1, topic: 0, slot_msg: String::new(),
         pending: None, wipe_at: 0, crash_text: String::new(), settings_from: 0, snapshot: None, last_save: 0, safe_mode: boots >= 3,
-        h_filter: 0, rush: None, quiz: None, arc_msg: String::new(), arc_mode: 0, open_vid: None, vd_confirm: 0, dev_open: false, dev_log: vec![], home_tab: 0, filter: 0, query: String::new(), c_filter: 0, c_sort: 0, cquery: String::new(), last_cash: 0., cash_up_until: 0 };
+        cm_filter: 0, reply_id: 0, h_filter: 0, rush: None, quiz: None, arc_msg: String::new(), arc_mode: 0, open_vid: None, vd_confirm: 0, dev_open: false, dev_log: vec![], home_tab: 0, filter: 0, query: String::new(), c_filter: 0, c_sort: 0, cquery: String::new(), last_cash: 0., cash_up_until: 0 };
     if a.safe_mode { say(&mut a, "Safe mode: the game closed unexpectedly several times. Check Settings, Data and safety."); }
     else if !crash_text.is_empty() { say(&mut a, "The game recovered from an earlier crash"); }
     let nt = now(); if a.set.auto_update { a.up.check(false, nt); }
@@ -350,7 +358,7 @@ pub fn run(dir: PathBuf) {
     cb!(on_upd_later, |a, ui,| { a.up.later(); });
     cb!(on_upd_open, |a, ui,| { a.up.dialog = true; ui.set_upd_tab(0); });
 
-    cb!(on_ui_set, |a, ui, k, v| { let v = v as usize; match k { 4 => a.h_filter = v, 0 => a.home_tab = v, 1 => a.filter = v, 2 => a.c_filter = v, 3 => a.c_sort = v, _ => {} } });
+    cb!(on_ui_set, |a, ui, k, v| { let v = v as usize; match k { 4 => a.h_filter = v, 5 => a.cm_filter = v, 0 => a.home_tab = v, 1 => a.filter = v, 2 => a.c_filter = v, 3 => a.c_sort = v, _ => {} } });
     cb!(on_search, |a, ui, t| { a.query = t.to_string(); });
     cb!(on_csearch, |a, ui, t| { a.cquery = t.to_string(); });
     cb!(on_save_profile, |a, ui, name, handle, desc| { let nm = name.trim(); if !nm.is_empty() { a.st.ch = nm.chars().take(24).collect(); }
@@ -379,6 +387,10 @@ pub fn run(dir: PathBuf) {
     cb!(on_quiz_answer, |a, ui, pick| { if let Some((qs, orders, i, mut ok)) = a.quiz.take() { let right = orders[i].iter().position(|k| *k == 0).unwrap_or(0) as i32 == pick; if right { ok += 1; }
         if i + 1 >= qs.len() { match extra::quiz_finish(&mut a.st, ok) { Ok(m) => a.arc_msg = m, Err(e) => a.arc_msg = e } a.arc_mode = 0; do_save(a); }
         else { a.arc_msg = if right { "Correct!".into() } else { "Not quite.".into() }; a.quiz = Some((qs, orders, i + 1, ok)); } } });
+    cb!(on_cm_like, |a, ui, id| { ytsim_core::comm::like(&mut a.st, id as u32); });
+    cb!(on_cm_open, |a, ui, id| { a.reply_id = id as u32; ui.set_reply_text("".into()); });
+    cb!(on_cm_send, |a, ui, id, text| { match ytsim_core::comm::reply(&mut a.st, id as u32, text.as_str()) { Ok(m) => { a.reply_id = 0; ui.set_reply_text("".into()); say(a, m); do_save(a); } Err(e) => say(a, e) } });
+    cb!(on_cm_quick, |a, ui, id, k| { let t = ytsim_core::comm::QUICK[(k as usize) % 3]; match ytsim_core::comm::reply(&mut a.st, id as u32, t) { Ok(m) => { a.reply_id = 0; say(a, m); do_save(a); } Err(e) => say(a, e) } });
     cb!(on_tut, |a, ui, k| { match k { 0 => { a.st.tut_ch = a.st.tut_ch.saturating_sub(1); }
         1 => { let ch = a.st.tut_ch as usize; let r = meta::tut_finish(&mut a.st, ch); if r > 0. { say(a, format!("Chapter complete: +${:.0}", r)); } if ch >= 6 { a.st.tut_on = false; } else { a.st.tut_ch += 1; } do_save(a); }
         2 => { a.st.tut_on = false; do_save(a); }

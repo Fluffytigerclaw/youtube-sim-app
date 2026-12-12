@@ -36,4 +36,5 @@ Done = in the Rust app. Partial = works but simplified or with guessed numbers. 
 | 1.4 | Layouts (YouTube, Cards, List, Classic), text size, drafts, milestone alerts, sounds | Missing (theme, accent and pure black are done) |
 | 1.4 | Live side panel with viewer graph, big chat, pinned Super, jump to latest | Partial (chat and stats, no graph) |
 | 1.3 | Settings search, Realtime page | Partial |
-| 1.0 to 1.1 | Comments, replies, comment filters, daily bonus, undo delete | Missing (daily bonus done) |
+| 1.0 to 1.1 | Comments, replies, likes, Super Thanks tips, comment filters, daily bonus | Done (the comment text lists are small; AI replies are missing) |
+| 1.0 to 1.1 | Undo delete | Missing |

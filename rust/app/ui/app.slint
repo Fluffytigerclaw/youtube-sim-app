@@ -222,6 +222,7 @@ export component App inherits Window {
     in property <string> status; in property <string> toast; in property <string> version; in property <string> menu-sub; in property <string> menu-ver;
     in property <string> streak-text; in property <int> streak-days; in property <int> notif-count; in property <int> banner; in property <bool> tip-on;
     in property <string> vcount;
+    in property <[Item]> comments; in property <int> cm-filter; in property <int> reply-id; in-out property <string> reply-text; in property <string> cm-summary;
     in property <[Item]> awards; in property <[Item]> lifetime; in property <int> h-filter; in property <string> honor-summary; in property <string> title-text; in property <color> title-col; in property <string> streak-next;
     in property <int> arc-mode; in property <string> arc-info; in property <int> rush-cut; in property <float> rush-zone; in property <float> rush-speed; in property <string> rush-msg;
     in property <string> quiz-q; in property <[string]> quiz-opts; in property <int> quiz-n; in property <string> quiz-msg;
@@ -263,6 +264,7 @@ export component App inherits Window {
     callback ui-set(int, int); callback search(string); callback csearch(string); callback save-profile(string, string, string); callback banner-pick(int);
     callback dev-unlock(string); callback dev-run(string); callback dev-lock();
     callback arcade(int); callback rush-tap(float); callback quiz-answer(int);
+    callback cm-like(int); callback cm-open(int); callback cm-send(int, string); callback cm-quick(int, int);
     callback ev-reply(int, int); callback tut(int); callback video-delete(int);
     callback tip-dismiss(); callback open-bell(); callback open-video(int);
     callback setting(int, int); callback wipe(); callback show-crash(); callback clear-crash(); callback history();
@@ -367,6 +369,9 @@ export component App inherits Window {
                     Text { text: root.race.sub; color: P.mut; font-size: 12px * P.u; wrap: word-wrap; }
                     Bar { frac: root.race.frac; fill: P.gold; }
                     Text { text: root.race-rec; color: P.mut; font-size: 11px * P.u; } } }
+                Section { text: "Creator rankings"; }
+                Card { VerticalLayout { padding: 12px * P.u; spacing: 6px * P.u;
+                    for b in root.board: HorizontalLayout { Text { text: b.title; color: b.flag ? P.red : P.fg; font-weight: b.flag ? 700 : 400; horizontal-stretch: 1; } Text { text: b.sub; color: P.mut; } } } }
                 Section { text: "Awards"; }
                 for w in root.awards: Card { VerticalLayout { padding: 12px * P.u; spacing: 6px * P.u;
                     HorizontalLayout { Text { text: w.title; color: w.flag ? P.ok : P.fg; font-weight: 600; horizontal-stretch: 1; } Text { text: w.flag ? "Earned" : w.sub; color: P.mut; font-size: 12px * P.u; } }
@@ -576,9 +581,22 @@ if pg == 2: ScrollView {
             for v in root.top-videos: VideoRow { v: v; open(id) => { root.open-video(id); } }
             HorizontalLayout { spacing: 10px * P.u; Stat { label: "Likes"; value: root.st-likes; } Stat { label: "Revenue"; value: root.st-rev; } } }
         if root.studio-tab == 4: VerticalLayout { spacing: 10px * P.u;
-            Text { text: "Creator rankings"; color: P.fg; font-size: 17px * P.u; font-weight: 700; }
-            Card { VerticalLayout { padding: 12px * P.u; spacing: 6px * P.u;
-                for b in root.board: HorizontalLayout { Text { text: b.title; color: b.flag ? P.red : P.fg; font-weight: b.flag ? 700 : 400; horizontal-stretch: 1; } Text { text: b.sub; color: P.mut; } } } } }
+            Text { text: root.cm-summary; color: P.mut; font-size: 12px * P.u; wrap: word-wrap; }
+            HorizontalLayout { spacing: 8px * P.u; for t[i] in ["All", "Unreplied", "Super"]: Chip { text: t; on: root.cm-filter == i; tapped => { root.ui-set(5, i); } } }
+            if root.comments.length == 0: Card { height: 70px * P.u; Text { text: "No comments here yet. Viewers comment as your videos get views."; color: P.mut; wrap: word-wrap; horizontal-alignment: center; vertical-alignment: center; } }
+            for c in root.comments: Card { VerticalLayout { padding: 12px * P.u; spacing: 6px * P.u;
+                Text { text: c.title; color: P.mut; font-size: 11px * P.u; overflow: elide; }
+                if c.kind == 2: Text { text: "Super Thanks " + c.alt; color: #d99a00; font-size: 12px * P.u; font-weight: 700; }
+                Text { text: c.sub; color: P.fg; font-size: 14px * P.u; wrap: word-wrap; }
+                if c.big != "": Text { text: c.big; color: P.mut; font-size: 12px * P.u; wrap: word-wrap; }
+                HorizontalLayout { spacing: 8px * P.u;
+                    Chip { text: c.tag; on: c.kind == 1; tapped => { root.cm-like(c.id); } }
+                    if !c.flag && root.reply-id != c.id: Chip { text: "Reply"; on: false; tapped => { root.cm-open(c.id); } }
+                    if c.flag: Text { text: "Replied"; color: P.ok; font-size: 12px * P.u; vertical-alignment: center; } }
+                if root.reply-id == c.id: VerticalLayout { spacing: 6px * P.u;
+                    LineEdit { font-size: 15px * P.u; height: 42px * P.u; placeholder-text: "Reply to " + c.title; text <=> root.reply-text; accepted(t) => { root.cm-send(c.id, t); } }
+                    HorizontalLayout { spacing: 6px * P.u; for q[qi] in ["Thanks!", "Glad you liked it", "Appreciate you"]: Chip { text: q; on: false; tapped => { root.cm-quick(c.id, qi); } } }
+                    Btn { text: "Send"; height: 40px * P.u; tapped => { root.cm-send(c.id, root.reply-text); } } } } } }
         Rectangle { height: 30px * P.u; } } }
 if pg == 3: ScrollView {
     VerticalLayout { padding: 12px * P.u; spacing: 10px * P.u;
