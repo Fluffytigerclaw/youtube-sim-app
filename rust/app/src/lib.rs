@@ -1,6 +1,6 @@
 use slint::{Color, ComponentHandle, ModelRc, SharedString, Timer, TimerMode, VecModel};
 use std::{cell::{Cell, RefCell}, panic::{catch_unwind, AssertUnwindSafe}, path::PathBuf, rc::Rc, sync::atomic::{AtomicBool, Ordering}, time::{Duration, SystemTime, UNIX_EPOCH}};
-use ytsim_core::{data::*, extra, meta, save, sim, Fmt, State};
+use ytsim_core::{comm, data::*, extra, meta, save, sim, Fmt, State};
 
 slint::include_modules!();
 mod bridge;
@@ -101,13 +101,13 @@ fn refresh(ui: &App, a: &App_) {
     let mut home: Vec<&ytsim_core::Video> = s.vids.iter().filter(|v| (q.is_empty() || v.title.to_lowercase().contains(&q))
         && match a.home_tab { 1 => !v.fmt.is_short() && !v.live, 2 => v.fmt.is_short(), 3 => v.live, _ => true }).collect();
     match a.filter { 1 => home.sort_by(|x, y| y.views.cmp(&x.views)), 2 => home.sort_by(|x, y| y.t.cmp(&x.t)),
-        3 => home.sort_by(|x, y| { let f = |v: &ytsim_core::Video| v.views as f64 / (s.t.saturating_sub(v.t) as f64 + 24.); f(y).partial_cmp(&f(x)).unwrap() }), _ => {} }
+        3 => home.sort_by(|x, y| { let f = |v: &ytsim_core::Video| v.views as f64 / (s.t.saturating_sub(v.t) as f64 + 24.); f(y).partial_cmp(&f(x)).unwrap_or(std::cmp::Ordering::Equal) }), _ => {} }
     ui.set_home_tab(a.home_tab as i32); ui.set_filter(a.filter as i32);
     ui.set_videos(model(home.iter().take(30).map(|v| vitem(v, s.t, false)).collect()));
     ui.set_shorts_list(model(s.vids.iter().filter(|v| v.fmt.is_short()).take(30).map(|v| vitem(v, s.t, true)).collect()));
     let mut cont: Vec<&ytsim_core::Video> = s.vids.iter().filter(|v| (cq.is_empty() || v.title.to_lowercase().contains(&cq))
         && match a.c_filter { 1 => !v.fmt.is_short() && !v.live, 2 => v.fmt.is_short(), 3 => v.live, _ => true }).collect();
-    match a.c_sort { 1 => cont.sort_by(|x, y| y.views.cmp(&x.views)), 2 => cont.sort_by(|x, y| y.likes.partial_cmp(&x.likes).unwrap()), _ => {} }
+    match a.c_sort { 1 => cont.sort_by(|x, y| y.views.cmp(&x.views)), 2 => cont.sort_by(|x, y| y.likes.partial_cmp(&x.likes).unwrap_or(std::cmp::Ordering::Equal)), _ => {} }
     ui.set_c_filter(a.c_filter as i32); ui.set_c_sort(a.c_sort as i32);
     ui.set_content(model(cont.iter().take(60).map(|v| vitem(v, s.t, true)).collect()));
     let (sg, sl): (f64, f64) = s.vids.iter().fold((0., 0.), |t, v| (t.0 + v.sg, t.1 + v.sl));
@@ -124,7 +124,7 @@ fn refresh(ui: &App, a: &App_) {
 
     // ---- create
     let o = &s.opts; let mode = o.mode.min(2);
-    ui.set_mode(mode as i32); ui.set_vfmt(o.vfmt as i32); ui.set_style(o.style as i32); ui.set_script(o.script as i32); ui.set_hook(o.hook as i32); ui.set_effort(s.effort as i32);
+    ui.set_mode(o.mode.min(3) as i32); ui.set_vfmt(o.vfmt as i32); ui.set_style(o.style as i32); ui.set_script(o.script as i32); ui.set_hook(o.hook as i32); ui.set_effort(s.effort as i32);
     ui.set_sstyle(o.sstyle as i32); ui.set_stext(o.stext as i32); ui.set_ltype(o.ltype as i32); ui.set_ldur(o.ldur as i32);
     ui.set_vfmts(model(FORMATS.iter().skip(1).map(|f| item(f.0, format!("{} min", f.1 as u32))).collect()));
     ui.set_boost_items(model(extra::BOOSTERS.iter().enumerate().map(|(i, (t, d))| Item { title: (*t).into(), sub: (*d).into(), flag: o.boost[i], ..Default::default() }).collect()));
@@ -167,6 +167,14 @@ fn refresh(ui: &App, a: &App_) {
             row("Revenue", format!("${}", money(v.rv))), row("Click-through rate", format!("{:.1}%", v.ctr)), row("Quality", format!("{:.0} · {}", v.q, quality_label(v.q)))]));
     } }
 
+    ui.set_posts(model(s.posts.iter().map(|p| item(p.x.clone(), format!("{} likes · {}", n(p.l as f64), age_h(p.t, s.t)))).collect()));
+    ui.set_post_info(if comm::post_cooldown(s) > 0 { format!("You can post again in {} hours.", comm::post_cooldown(s)) } else { "Ready to post.".into() }.into());
+    ui.set_mon_toggles(model(if s.mon { vec![
+        Item { title: "Ads on new uploads".into(), sub: "New videos run ads and earn revenue".into(), flag: s.auto_ads, ..Default::default() },
+        Item { title: "Memberships".into(), sub: format!("{} members pay you every day", n(comm::members(s) as f64)).into(), flag: s.memb, ..Default::default() },
+        Item { title: "Super Thanks".into(), sub: "Fans can tip on comments".into(), flag: s.sup, ..Default::default() }] } else { vec![] }));
+    ui.set_st_members(n(comm::members(s) as f64).into());
+    ui.set_st_rpm(format!("${:.2}", s.vids.iter().map(|v| v.rv).sum::<f64>() / (s.views as f64).max(1.) * 1000.).into());
     // ---- shop
     ui.set_gear(model(UPGRADES.iter().enumerate().map(|(i, (name, _))| { let c = sim::upgrade_cost(s, i); let (t, dis) = need(s.cash, c);
         Item { title: (*name).into(), big: format!("Lv {}", s.up[i]).into(), sub: "Boosts video quality. Costs cash, so monetize first.".into(), flag: dis, tag: if dis { t } else { format!("Upgrade {t}") }.into(), ..Default::default() } }).collect()));
@@ -259,6 +267,12 @@ fn refresh(ui: &App, a: &App_) {
     ui.set_toast(if a.toast_until > now() { a.status.clone() } else { String::new() }.into());
 }
 
+/// Put the game back to the last good snapshot after an unexpected error.
+fn recover(a: &mut App_) {
+    if let Some(s) = a.snapshot.clone() { a.st = s; }
+    save::repair(&mut a.st); a.rush = None; a.quiz = None; a.arc_mode = 0;
+    a.status = "Something went wrong, so the game went back to your last save.".into(); a.toast_until = now() + 4;
+}
 fn say(a: &mut App_, msg: impl Into<String>) { a.status = msg.into(); a.toast_until = now() + 3; }
 
 fn do_save(a: &mut App_) {
@@ -306,7 +320,11 @@ pub fn run(dir: PathBuf) {
     let w = ui.as_weak();
 
     macro_rules! cb { ($reg:ident, |$a:ident, $ui:ident, $($p:ident),*| $body:block) => {{ let (app, w) = (app.clone(), w.clone());
-        ui.$reg(move |$($p),*| { let $ui = w.unwrap(); { let $a = &mut *app.borrow_mut(); $body } refresh(&$ui, &app.borrow()); }); }}; }
+        ui.$reg(move |$($p),*| { let $ui = w.unwrap();
+            // fail-safe: a bug in one tap must never close the app. Roll back to the last good save instead.
+            let ok = catch_unwind(AssertUnwindSafe(|| { let $a = &mut *app.borrow_mut(); $body })).is_ok();
+            if !ok { recover(&mut app.borrow_mut()); }
+            if catch_unwind(AssertUnwindSafe(|| refresh(&$ui, &app.borrow()))).is_err() { recover(&mut app.borrow_mut()); } }); }}; }
 
     cb!(on_menu_start, |a, ui,| { let l = a.set.last_slot;
         match if l > 0 { a.store.load(l).ok() } else { None } { Some((st, rec)) => { start_game(a, &ui, l, st); if rec { say(a, "Your save was restored from its backup"); } }
@@ -335,11 +353,12 @@ pub fn run(dir: PathBuf) {
             Err(e) => say(a, e) } do_save(a); });
     cb!(on_act, |a, ui, sec, i| { let r = match sec { 0 => sim::buy_upgrade(&mut a.st, i as usize), 1 => meta::hire(&mut a.st, i as usize),
         3 => extra::buy_skill(&mut a.st, i as usize), 4 => extra::buy_decor(&mut a.st, i as usize),
+        7 => { match i { 0 => a.st.auto_ads = !a.st.auto_ads, 1 => a.st.memb = !a.st.memb, _ => a.st.sup = !a.st.sup } Ok(()) }
         6 => { match meta::HONORS.get(i as usize) { Some(h) if a.st.honors.iter().any(|x| x == h.0) => { a.st.title = h.0.to_string(); Ok(()) } _ => Err("Unlock it first".into()) } }
         5 => extra::season_claim(&mut a.st, i as usize).map(|c| { a.st.note(format!("Season reward claimed: ${c:.0}")); }),
         _ => if sim::apply_monetization(&mut a.st) { a.st.note("You applied for monetization"); Ok(()) } else { Err("Not eligible yet".into()) } };
         match r { Err(e) => say(a, e), Ok(()) => say(a, "Done") } do_save(a); });
-    cb!(on_opt, |a, ui, k, v| { let v = v as usize; let o = &mut a.st.opts; match k { 0 => o.mode = v % 3, 1 => o.vfmt = v % 7, 2 => o.style = v % 4, 3 => o.script = v % 3, 4 => o.hook = v % 3, 5 => a.st.effort = v % 3,
+    cb!(on_opt, |a, ui, k, v| { let v = v as usize; let o = &mut a.st.opts; match k { 0 => o.mode = v % 4, 1 => o.vfmt = v % 7, 2 => o.style = v % 4, 3 => o.script = v % 3, 4 => o.hook = v % 3, 5 => a.st.effort = v % 3,
         6 => o.sstyle = v % 4, 7 => o.stext = v % 3, 8 => o.ltype = v % 5, 9 => o.ldur = v % 4, 10 => extra::preset(&mut a.st, v), 11 => o.boost[v % 4] = !o.boost[v % 4],
         12 => o.sboost[v % 3] = !o.sboost[v % 3], 13 => o.lboost[v % 3] = !o.lboost[v % 3], _ => {} } });
     cb!(on_go_live, |a, ui, t, title| { match extra::start_live(&mut a.st, t as usize, title.as_str()) { Ok(()) => { say(a, "You are live!"); ui.set_page(1); } Err(e) => say(a, e) } do_save(a); });
@@ -387,6 +406,7 @@ pub fn run(dir: PathBuf) {
     cb!(on_quiz_answer, |a, ui, pick| { if let Some((qs, orders, i, mut ok)) = a.quiz.take() { let right = orders[i].iter().position(|k| *k == 0).unwrap_or(0) as i32 == pick; if right { ok += 1; }
         if i + 1 >= qs.len() { match extra::quiz_finish(&mut a.st, ok) { Ok(m) => a.arc_msg = m, Err(e) => a.arc_msg = e } a.arc_mode = 0; do_save(a); }
         else { a.arc_msg = if right { "Correct!".into() } else { "Not quite.".into() }; a.quiz = Some((qs, orders, i + 1, ok)); } } });
+    cb!(on_post, |a, ui, text| { match comm::post(&mut a.st, text.as_str()) { Ok(m) => say(a, m), Err(e) => say(a, e) } do_save(a); });
     cb!(on_cm_like, |a, ui, id| { ytsim_core::comm::like(&mut a.st, id as u32); });
     cb!(on_cm_open, |a, ui, id| { a.reply_id = id as u32; ui.set_reply_text("".into()); });
     cb!(on_cm_send, |a, ui, id, text| { match ytsim_core::comm::reply(&mut a.st, id as u32, text.as_str()) { Ok(m) => { a.reply_id = 0; ui.set_reply_text("".into()); say(a, m); do_save(a); } Err(e) => say(a, e) } });
@@ -434,7 +454,7 @@ pub fn run(dir: PathBuf) {
         if beat.get() == 38 { a.store.healthy(); }
         if beat.get() % 5 == 0 && ui.get_screen() == 1 { a.st.play_secs += 2; }
         if a.set.auto_update && t > a.up.last_check + 120 && a.up.phase == update::Phase::Idle { a.up.check(false, t); }
-        if ticks > 0 || changed || beat.get() % 5 == 0 || a.toast_until + 1 > t { refresh(&ui, &a); }
+        if ticks > 0 || changed || beat.get() % 5 == 0 || a.toast_until + 1 > t { if catch_unwind(AssertUnwindSafe(|| refresh(&ui, &a))).is_err() { recover(&mut a); } }
       }); }
     ui.run().unwrap();
     let mut a = app.borrow_mut(); do_save(&mut a);

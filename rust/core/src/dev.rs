@@ -2,7 +2,7 @@
 //! any change marks the save as "cheats used" and relaxes the plausibility checks for that save only.
 use crate::{data::*, extra, meta, save, sim, state::*};
 
-pub const HELP: &str = "stats, comments N, subs N, addsubs N, unsub N, cash N, addcash N, hours N, views N, supers N, monetize, unmonetize, viral [id], boost [id] [hours], quality N, gear N, skills, decor, xp N, skip N, day, setday N, speed 0-3, nocd, spawn collab|sponsor|drama, event, trend N, algo up|down, delvid [id], clear, rename NAME, handle NAME, banner N, milestones, heal, hire ed|ta|cm|ag, hireall, fire ROLE, achall, ach ID, unach ID, golive, endlive, viewers N, hype N, goals, complete, race win|lose, season N, tut, clearnotif, god, inf, repeat K cmd";
+pub const HELP: &str = "stats, adsall, comments N, subs N, addsubs N, unsub N, cash N, addcash N, hours N, views N, supers N, monetize, unmonetize, viral [id], boost [id] [hours], quality N, gear N, skills, decor, xp N, skip N, day, setday N, speed 0-3, nocd, spawn collab|sponsor|drama, event, trend N, algo up|down, delvid [id], clear, rename NAME, handle NAME, banner N, milestones, heal, hire ed|ta|cm|ag, hireall, fire ROLE, achall, ach ID, unach ID, golive, endlive, viewers N, hype N, goals, complete, race win|lose, season N, tut, clearnotif, god, inf, repeat K cmd";
 pub const QUICK: [(&str, &str); 12] = [("Add $1,000", "addcash 1000"), ("Add 1K subs", "addsubs 1000"), ("Add 10K views", "views 10000"), ("Skip 24 hours", "skip 24"), ("Skip a week", "skip 168"), ("Monetize", "monetize"),
     ("Make latest viral", "viral"), ("Max gear", "gear 5"), ("Unlock honors", "achall"), ("Reset cooldowns", "nocd"), ("Hire everyone", "hireall"), ("Repair save", "heal")];
 
@@ -38,6 +38,7 @@ pub fn run(s: &mut State, line: &str) -> String {
             for v in s.vids.iter_mut() { v.views += n / k; v.likes += (n / k) as f64 * 0.04; } s.views += n; format!("added {n} views") }
         "comments" => { let n = num(a.first()).clamp(1., 100.) as usize; if s.vids.is_empty() { return "no videos".into(); } for _ in 0..n { let i = (s.rng.u() * s.vids.len() as f64) as usize % s.vids.len(); crate::comm::add_comment(s, i, None); } format!("added {n} comments") }
         "supers" => { let n = num(a.first()).max(0.); s.supers += n; s.cash += n; s.total_earned += n; format!("supers ${n:.0}") }
+        "adsall" => { for v in s.vids.iter_mut() { v.ads = true; } s.memb = true; s.sup = true; s.auto_ads = true; "ads, memberships and supers on".into() }
         "monetize" => { s.mon = true; s.eligible = true; s.applied_at = s.applied_at.max(1); "monetized".into() }
         "unmonetize" => { s.mon = false; s.eligible = false; s.applied_at = 0; "monetization removed".into() }
         "viral" => match vid(s, a.first()) { Some(i) => { s.vids[i].viral = true; s.vids[i].p = Some(15.); format!("{} is viral", s.vids[i].title) } None => "no such video".into() },
@@ -73,7 +74,7 @@ pub fn run(s: &mut State, line: &str) -> String {
         "achall" => { for h in meta::HONORS { if !s.honors.iter().any(|x| x == h.0) { s.honors.push(h.0.into()); } } format!("{} honors unlocked", s.honors.len()) }
         "ach" => { let id = a.first().copied().unwrap_or(""); if meta::HONORS.iter().any(|h| h.0 == id) { if !s.honors.iter().any(|x| x == id) { s.honors.push(id.into()); } "honor unlocked".into() } else { format!("ids: {}", meta::HONORS.iter().map(|h| h.0).collect::<Vec<_>>().join(", ")) } }
         "unach" => { let id = a.first().copied().unwrap_or(""); s.honors.retain(|x| x != id); "honor removed".into() }
-        "golive" => match extra::start_live(s, s.opts.ldur, "") { Ok(()) => "you are live".into(), Err(e) => e },
+        "golive" => match extra::start_live(s, 0, "") { Ok(()) => "you are live".into(), Err(e) => e },
         "endlive" => { extra::end_live(s); "stream ended".into() }
         "viewers" => match s.live.as_mut() { Some(l) => { l.ccv = num(a.first()).max(1.); l.pk = l.pk.max(l.ccv as u32); format!("{} viewers", l.ccv as u64) } None => "not live".into() },
         "hype" => match s.live.as_mut() { Some(l) => { l.hype = num(a.first()).clamp(0.1, 10.); format!("hype {:.2}", l.hype) } None => "not live".into() },

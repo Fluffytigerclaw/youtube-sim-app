@@ -4,6 +4,8 @@ Done = in the Rust app. Partial = works but simplified or with guessed numbers. 
 
 | Old version | Feature | Status |
 |---|---|---|
+| 1.5 / 1.0 | Memberships (daily pay, members count), monetization toggles (ads, memberships, Super Thanks) | Done (membership tiers and custom names are missing) |
+| 1.0 | Community posts (280 characters, subscriber progress, likes) | Done (the post cooldown and like growth are guesses) |
 | 2.3.0 | Boosters, presets, quality breakdown (video, Short, live) | Done (bonus sizes for chapters, tags, pinned comment and end screen are guesses) |
 | 2.2.0 | Seasons, studio decor | Done (season reward amounts are guesses) |
 | 2.1.x | Skills, weekly rival races | Done |

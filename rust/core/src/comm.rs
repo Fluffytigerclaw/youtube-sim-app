@@ -15,7 +15,7 @@ pub fn add_comment(s: &mut State, vi: usize, text: Option<&str>) {
     let u = format!("@{}{}", UN[(s.rng.u() * 8.) as usize % 8], 10 + (s.rng.u() * 89.) as u32);
     let x = text.map(String::from).unwrap_or_else(|| CT[(s.rng.u() * 10.) as usize % 10].to_string());
     let mut c = Comment { id: s.cid, v: vid, u, x, lc: (s.rng.u() * 6.) as u32, t: s.t, ..Default::default() };
-    if s.mon && text.is_none() && s.rng.u() < 0.06 {
+    if s.mon && s.sup && text.is_none() && s.rng.u() < 0.06 {
         let amt = [1., 1., 1., 2., 2., 3., 5., 10.][(s.rng.u() * 8.) as usize % 8];
         c.sp = amt; c.x = SUPER_TEXT[(s.rng.u() * 5.) as usize % 5].into();
         s.cash += amt; s.total_earned += amt; s.supers += amt;
@@ -49,5 +49,29 @@ mod tests {
         let id = s.cm[0].id; let before = s.sf; assert!(reply(&mut s, id, "thanks").is_ok()); assert!(s.cm.iter().find(|c| c.id == id).unwrap().r); assert_eq!(s.rp, 1); let _ = before;
         assert!(reply(&mut s, id, "  ").is_err()); like(&mut s, id); assert!(s.cm.iter().find(|c| c.id == id).unwrap().lk);
         assert!(crate::save::validate(&s).is_ok());
+    }
+}
+
+pub const POST_COOLDOWN: u32 = 6;
+pub fn post_cooldown(s: &State) -> u32 { s.last_post.map_or(0, |l| POST_COOLDOWN.saturating_sub(s.t.saturating_sub(l))) }
+/// Share a community post (max 280 characters). Gives a little subscriber progress.
+pub fn post(s: &mut State, text: &str) -> Result<String, String> {
+    let cd = post_cooldown(s); if cd > 0 { return Err(format!("You can post again in {cd} hours")); }
+    let x: String = text.trim().chars().take(280).collect(); if x.is_empty() { return Err("Write something first".into()); }
+    s.posts.insert(0, Post { t: s.t, x, l: 0 }); s.posts.truncate(20);
+    s.sf += (0.2 + s.subs as f64 * 0.002).min(5.); s.last_post = Some(s.t); s.note("You shared a community post");
+    Ok("Post shared".into())
+}
+pub fn members(s: &State) -> u64 { if s.mon && s.memb { (s.subs as f64 * 0.0061).floor() as u64 } else { 0 } }
+#[cfg(test)]
+mod post_tests {
+    use super::*;
+    use crate::sim;
+    #[test] fn posts_and_members() {
+        let mut s = State::new(2); s.subs = 1000;
+        assert!(post(&mut s, "  ").is_err()); assert!(post(&mut s, "hello world").is_ok()); assert!(post(&mut s, "again").is_err());
+        for _ in 0..8 { sim::tick(&mut s); } assert!(post(&mut s, &"x".repeat(400)).is_ok()); assert_eq!(s.posts[0].x.chars().count(), 280);
+        s.mon = true; assert_eq!(members(&s), 6); let c0 = s.cash; s.t = 23; sim::tick(&mut s); assert!(s.cash > c0, "memberships should pay on the daily tick");
+        s.memb = false; assert_eq!(members(&s), 0);
     }
 }

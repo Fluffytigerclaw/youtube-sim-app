@@ -84,7 +84,8 @@ impl Store {
         let txt = save::seal(&self.key(slot), slot as u8, now, &nonce, st);
         let tmp = self.p(slot, "tmp");
         fs::write(&tmp, &txt).map_err(|e| e.to_string())?;
-        if self.p(slot, "sav").exists() { let _ = fs::copy(self.p(slot, "sav"), self.p(slot, "bak")); }
+        // only rotate the current file into the backup if it is itself valid, so a damaged file can never replace a good backup
+        if self.p(slot, "sav").exists() && self.try_open(slot, "sav").is_ok() { let _ = fs::copy(self.p(slot, "sav"), self.p(slot, "bak")); }
         fs::rename(&tmp, self.p(slot, "sav")).map_err(|e| e.to_string())?;
         self.hw_write(slot, st.rev); Ok(())
     }

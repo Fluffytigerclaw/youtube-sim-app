@@ -2,14 +2,16 @@
  {
   "v": "next",
   "d": "",
-  "t": "Comments and community are back",
+  "t": "Bug fixes, posts and memberships",
   "items": [
-   "Studio, Community is now a real comment inbox. Viewers comment as your videos get views, and a new subscriber leaves a Subscribed comment",
-   "Reply with your own words or a quick reply. The first reply to each comment gives subscriber progress, and fans answer back about half the time",
-   "Like comments, filter by All, Unreplied or Super, and see Super Thanks tips from monetized channels paid straight to your balance",
-   "New honor: Fan favorite for replying to 10 comments",
-   "Creator rankings moved to the career hub",
-   "Console command: comments N adds comments for testing"
+   "Fixed: finishing a live stream no longer locks regular uploads for a day",
+   "Fixed: restoring a damaged save and then saving again can no longer overwrite the good backup with the broken file",
+   "Fixed: several places that could wrap around or crash if a time value went backwards or a number was invalid",
+   "New safety net: if a tap hits an unexpected error, the game now returns to your last save instead of closing",
+   "Community posts are back: open Create, then Post, share an update, and see your posts under Home, Posts. They give subscriber progress and collect likes",
+   "Memberships are back: a monetized channel gets members (about 0.6% of subscribers) who pay every day. Switch ads, memberships and Super Thanks on or off in the career hub. Studio, Analytics now shows Members and Estimated RPM",
+   "New honor: Say something. Console: adsall turns every monetization feature on",
+   "Behind the scenes: a stress test plays thousands of game days with random actions and checks the game never breaks or writes a bad save"
   ]
  }
 ]

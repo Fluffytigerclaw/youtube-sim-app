@@ -21,7 +21,7 @@ pub fn vsim(s: &mut State, vi: usize, age: f64) -> [f64; 4] {
         * if s.trend.map_or(false, |(tp, u)| u > s.t && tp == topic0) { 1.5 } else { 1. }
         * s.alg.map_or(1., |(m, u)| if u > s.t { m } else { 1. })
         * if s.rb > s.t { 1.25 } else { 1. } * crate::extra::views_mult(s) * if s.god > 1. { s.god } else { 1. };
-    let (idle_slow, t) = (s.vids.first().map_or(false, |v| s.t - v.t > 168), s.t);
+    let (idle_slow, t) = (s.vids.first().map_or(false, |v| s.t.saturating_sub(v.t) > 168), s.t);
     let v = &mut s.vids[vi];
     let mul = mul * if v.vb > t { 8. } else { 1. };
     let top = TOP[v.topic % TOP.len()];
@@ -64,7 +64,7 @@ pub fn tick(s: &mut State) {
     let n = s.vids.len(); let mut cm_spawn: Vec<usize> = vec![];
     for i in 0..n {
         let (id, t0) = (s.vids[i].id, s.vids[i].t);
-        let ag0 = s.t - t0;
+        let ag0 = s.t.saturating_sub(t0);
         if ag0 > 1500 && (s.t + id) % 6 != 0 { continue; }
         let sk = if ag0 > 1500 { 6. } else { 1. };
         let sh = s.vids[i].fmt.is_short();
@@ -111,7 +111,7 @@ pub fn tick(s: &mut State) {
     if ns > 0. && !s.vids.is_empty() { crate::comm::add_comment(s, 0, Some("Subscribed")); }
     if s.subs >= 20 {
         if let Some(f) = s.vids.first() {
-            let idle = (s.t - f.t) as f64;
+            let idle = s.t.saturating_sub(f.t) as f64;
             if idle > 240. { dl += s.subs as f64 * 0.00003 * ((idle - 240.) / 168.).min(6.) * if s.team.cm { 0.7 } else { 1. }; }
         }
     }
@@ -120,8 +120,13 @@ pub fn tick(s: &mut State) {
     nl = nl.min((s.subs as f64 * 0.05).floor() + 1.).min(s.subs as f64).max(0.);
     s.subs -= nl as u64;
     s.views += dv; s.hours += dh; s.cash += dm;
+    // memberships pay once a game day
+    if s.mon && s.memb && s.t % 24 == 0 { let mr = (s.subs as f64 * 0.004).floor() * 0.17; s.cash += mr; s.total_earned += mr; }
+    // community posts collect likes for two days
+    let (subs_f, tn) = (s.subs as f64, s.t);
+    for i in 0..s.posts.len() { if tn.saturating_sub(s.posts[i].t) < 48 { let g = (subs_f * 0.0006 * s.rng.u()).round() as u32 + (s.rng.u() < 0.3) as u32; s.posts[i].l += g; } }
     // monetization eligibility and approval
-    let recent = s.vids.iter().filter(|v| !v.fmt.is_short() && s.t - v.t <= 2160).count();
+    let recent = s.vids.iter().filter(|v| !v.fmt.is_short() && s.t.saturating_sub(v.t) <= 2160).count();
     if !s.mon && s.applied_at == 0 && !s.eligible && s.subs >= 500 && s.hrs_l >= 3000. && recent >= 3 {
         s.eligible = true; s.note("You can now apply for monetization in Studio, Earn");
     }
@@ -145,8 +150,9 @@ pub fn tick(s: &mut State) {
 /// Cooldown hours left before another upload of this kind (JS cdVid, assumed shape).
 pub fn cooldown(s: &State, short: bool) -> u32 {
     let def = if short { 4 } else { 12 };
-    match s.vids.iter().find(|v| v.fmt.is_short() == short) {
-        Some(v) => (if short { def } else { v.cd }).saturating_sub(s.t - v.t),
+    // live streams have their own cooldown, so they never block regular uploads
+    match s.vids.iter().find(|v| v.fmt.is_short() == short && !v.live) {
+        Some(v) => (if short { def } else { v.cd }).saturating_sub(s.t.saturating_sub(v.t)),
         None => 0,
     }
 }
@@ -167,7 +173,7 @@ pub fn upload(s: &mut State, fmt: Fmt, topic: usize, title: &str, thumb: usize) 
     let title = if title.trim().is_empty() { format!("I tried {} for 24 hours", TOPICS[topic % 12]) } else { title.trim().chars().take(60).collect() };
     let f = FORMATS[fmt.idx()];
     let (es, lp) = (s.opts.boost[3] && !short, s.opts.sboost[1] && short);
-    let v = Video { id, t: s.t, title, topic, len: f.1, es, lp, q: qu, ctr, viral, ads: s.mon, cd: [8, 12, 20][ef] + if short { 0 } else { s.opts.boost[0] as u32 + s.opts.boost[1] as u32 }, fmt, ..Default::default() };
+    let v = Video { id, t: s.t, title, topic, len: f.1, es, lp, q: qu, ctr, viral, ads: s.mon && s.auto_ads, cd: [8, 12, 20][ef] + if short { 0 } else { s.opts.boost[0] as u32 + s.opts.boost[1] as u32 }, fmt, ..Default::default() };
     s.vids.insert(0, v);
     if !short { s.nq = 0.; s.bo = s.bo.saturating_sub(1); }
     s.season.tokens += 1; crate::extra::skill_xp(s, if short { 6 } else { 12 });
@@ -187,6 +193,16 @@ pub fn apply_monetization(s: &mut State) -> bool { if s.eligible && s.applied_at
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn live_stream_does_not_block_video_uploads() {
+        let mut s = State::new(4); s.subs = 100; for _ in 0..30 { tick(&mut s); }
+        s.opts.ldur = 0; crate::extra::start_live(&mut s, 1, "").unwrap(); while crate::extra::live_tick(&mut s) {}
+        assert!(s.vids[0].live && crate::extra::live_cooldown(&s) > 0);
+        assert_eq!(cooldown(&s, false), 0, "a stream must not lock regular uploads");
+        assert!(upload(&mut s, Fmt::Vlog, 1, "", 0).is_ok());
+        assert!(cooldown(&s, false) > 0, "a real upload still starts the cooldown");
+        for _ in 0..30 { tick(&mut s); } assert_eq!(cooldown(&s, false), 0);
+    }
     #[test]
     fn grows_over_time() {
         let mut s = State::new(42);

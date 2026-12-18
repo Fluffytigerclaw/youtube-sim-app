@@ -27,6 +27,7 @@ pub const HONORS: &[Honor] = &[
     ("v10", "Content machine", "Upload 10 videos", None, |s| s.vids.len() >= 10),
     ("v50", "Studio regular", "Upload 50 videos", None, |s| s.vids.len() >= 50),
     ("rep", "Fan favorite", "Reply to 10 comments", None, |s| s.rp >= 10),
+    ("post", "Say something", "Share a community post", None, |s| !s.posts.is_empty()),
     ("sh5", "Short stuff", "Upload 5 Shorts", None, |s| s.vids.iter().filter(|v| v.fmt.is_short()).count() >= 5),
     ("s100", "Creator Award", "Reach 100 subscribers", None, |s| s.subs >= 100),
     ("s500", "Partner material", "Reach 500 subscribers", None, |s| s.subs >= 500),
@@ -83,7 +84,7 @@ pub fn rank(s: &State) -> usize { s.rivals.iter().filter(|r| r.1 > s.subs as f64
 pub fn leaderboard(s: &State) -> Vec<(String, f64, bool)> {
     let mut v: Vec<_> = s.rivals.iter().map(|r| (r.0.clone(), r.1, false)).collect();
     v.push((s.ch.clone(), s.subs as f64, true));
-    v.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap()); v
+    v.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal)); v
 }
 
 pub struct Goal { pub text: String, pub have: f64, pub need: f64 }
