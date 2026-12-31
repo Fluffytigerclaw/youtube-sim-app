@@ -16,12 +16,16 @@ pub struct Video {
     pub p: Option<f64>, pub views: u64, pub likes: f64, pub acc: f64, pub imp: f64,
     pub tsub: f64, pub tbr: f64, pub tsr: f64, pub hr: f64, pub sg: f64, pub sl: f64, pub rv: f64,
     pub fmt: Fmt,
-    #[serde(default)] pub live: bool, #[serde(default)] pub pk: u32, #[serde(default)] pub es: bool, #[serde(default)] pub lp: bool,
+    #[serde(default)] pub flag: bool, #[serde(default)] pub live: bool, #[serde(default)] pub pk: u32, #[serde(default)] pub es: bool, #[serde(default)] pub lp: bool,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Ev { pub id: u32, pub k: u8, pub x: String, pub g: f64, pub t: u32, pub s: u8, #[serde(default)] pub id2: String, #[serde(default)] pub ch: Vec<String> } // k: 0 collab, 1 sponsor, 2 drama. s: 0 pending, 1 yes, 2 no
 
+/// Money realism: held ad payouts and policy strikes
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Realism { pub pay: bool, pub pend: f64, pub paid: f64, pub last: f64, pub strikes: Vec<u32>, pub pause: u32, pub pv: Vec<u32>, pub st: bool, pub tot: u32 }
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Post { pub t: u32, pub x: String, pub l: u32 }
 fn yes() -> bool { true }
@@ -69,6 +73,7 @@ pub struct State {
     #[serde(default)] pub cm: Vec<Comment>, #[serde(default)] pub cid: u32, #[serde(default)] pub rp: u32,
     #[serde(default = "yes")] pub memb: bool, #[serde(default = "yes")] pub sup: bool, #[serde(default = "yes")] pub auto_ads: bool,
     #[serde(default)] pub posts: Vec<Post>, #[serde(default)] pub last_post: Option<u32>,
+    #[serde(default)] pub rl: Realism,
     #[serde(default)] pub rev: u64,                         // save counter, only ever goes up
     #[serde(default)] pub play_secs: u64,
 }
@@ -79,7 +84,7 @@ impl State {
             team: Team::default(), qb: 0., effort: 1, notes: vec![], rng: Rng::new(seed), next_id: 1,
             trend: None, alg: None, rb: 0, honors: vec![], goal_day: u32::MAX, goal_up0: 0, goal_s0: 0, goal_v0: 0, goal_done: false,
             login_day: 0, streak: 0, rivals: vec![], last_real: 0, rate: 0, total_earned: 0., rev: 0, play_secs: 0,
-            best_streak: 0, play_days: 0, dcn: 0, title: String::new(), bo: 0, nq: 0., arc: Default::default(), pp_tot: 0, memb: true, sup: true, auto_ads: true, posts: vec![], last_post: None, cm: vec![], cid: 0, rp: 0, cheats: 0, god: 0., inf: false, ev: vec![], eid: 0, tut_done: 0, tut_on: true, tut_ch: 0, handle: String::new(), desc: String::new(), banner: 0, seen_t: 0, opts: Default::default(), skl: Default::default(), decor: [false; 10], season: Default::default(), race: None, race_w: 0, race_n: 0, pp: 0,
+            best_streak: 0, play_days: 0, dcn: 0, title: String::new(), bo: 0, nq: 0., arc: Default::default(), pp_tot: 0, rl: Realism { pay: true, st: true, ..Default::default() }, memb: true, sup: true, auto_ads: true, posts: vec![], last_post: None, cm: vec![], cid: 0, rp: 0, cheats: 0, god: 0., inf: false, ev: vec![], eid: 0, tut_done: 0, tut_on: true, tut_ch: 0, handle: String::new(), desc: String::new(), banner: 0, seen_t: 0, opts: Default::default(), skl: Default::default(), decor: [false; 10], season: Default::default(), race: None, race_w: 0, race_n: 0, pp: 0,
             live: None, last_live: None, supers: 0. }
     }
     /// equipment level = number of owned upgrades

@@ -24,7 +24,8 @@ Done = in the Rust app. Partial = works but simplified or with guessed numbers. 
 | 2.0.4 / 2.0.3 / 1.1 | Updater, banner, version history, changelog | Done (and improved) |
 | 2.0.0 | New formats | Done |
 | 2.0.0 | Customize tab (title styles, membership names and prices, team names, studio city) | Partial (name, handle, banner, description only) |
-| 2.0.0 | Realism: monthly ad payouts, policy strikes, trust meter, topic pivot, series | Missing |
+| 2.0.0 | Realism: monthly ad payouts with a $100 minimum, policy strikes | Done (rules copied from the original; on by default for new channels, off for older saves) |
+| 2.0.0 | Realism: trust meter, topic pivot penalty, series | Missing |
 | 2.0.0 | Community: AI regulars, inside jokes, polls, fan hub | Missing |
 | 2.0.0 | Industry: shady sponsors, hijacks, network and exclusivity deals, reaction channels, scams | Missing |
 | 2.0.0 | Growth: face reveal, dubbing, brands, custom rivals, scenarios, retire as boss | Missing |

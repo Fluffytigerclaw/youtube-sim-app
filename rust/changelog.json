@@ -2,16 +2,12 @@
  {
   "v": "next",
   "d": "",
-  "t": "Bug fixes, posts and memberships",
+  "t": "Ad payouts and policy strikes",
   "items": [
-   "Fixed: finishing a live stream no longer locks regular uploads for a day",
-   "Fixed: restoring a damaged save and then saving again can no longer overwrite the good backup with the broken file",
-   "Fixed: several places that could wrap around or crash if a time value went backwards or a number was invalid",
-   "New safety net: if a tap hits an unexpected error, the game now returns to your last save instead of closing",
-   "Community posts are back: open Create, then Post, share an update, and see your posts under Home, Posts. They give subscriber progress and collect likes",
-   "Memberships are back: a monetized channel gets members (about 0.6% of subscribers) who pay every day. Switch ads, memberships and Super Thanks on or off in the career hub. Studio, Analytics now shows Members and Estimated RPM",
-   "New honor: Say something. Console: adsall turns every monetization feature on",
-   "Behind the scenes: a stress test plays thousands of game days with random actions and checks the game never breaks or writes a bad save"
+   "Ad payouts are now realistic: with payout delay on, ad money waits as pending earnings and is paid out on day 20 of every 30-day cycle, once it has reached $100. See it in the career hub under Ad payouts and policy",
+   "Policy strikes: weak videos with misleading thumbnails can earn a strike. A strike pauses ads for 14 days and lasts 90 days, and three strikes remove monetization until you meet the requirements again",
+   "Both can be switched off in the career hub. Turning off the payout delay pays out what is pending right away. New channels start with both on, and older saves keep them off so nothing changes under you",
+   "Console: payout pays out pending earnings, strike adds a strike"
   ]
  }
 ]

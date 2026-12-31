@@ -173,6 +173,13 @@ fn refresh(ui: &App, a: &App_) {
         Item { title: "Ads on new uploads".into(), sub: "New videos run ads and earn revenue".into(), flag: s.auto_ads, ..Default::default() },
         Item { title: "Memberships".into(), sub: format!("{} members pay you every day", n(comm::members(s) as f64)).into(), flag: s.memb, ..Default::default() },
         Item { title: "Super Thanks".into(), sub: "Fans can tip on comments".into(), flag: s.sup, ..Default::default() }] } else { vec![] }));
+    { let r = &s.rl; let strikes = r.strikes.len();
+      let pay = if r.pay { format!("Pending ad earnings: ${:.2}. {} Total paid out so far: ${:.2}.", r.pend, if r.pend >= 100. { format!("It will be paid {}.", if meta::next_pay(s) == 0 { "today".to_string() } else { format!("in {} days", meta::next_pay(s)) }) } else { format!("It needs $100 to pay out. The next payout day is in {} days.", meta::next_pay(s)) }, r.paid) } else { "Payout delay is off. Ad money arrives right away.".to_string() };
+      let pol = if r.st { format!("Policy strikes: {strikes} of 3. Misleading thumbnails on weak videos can earn a strike. A strike pauses ads for 14 days and lasts 90 days. Three strikes remove monetization.{}", if r.pause > 0 { format!(" Ads are paused for {} more days.", r.pause.saturating_sub(s.t / 24)) } else { String::new() }) } else { "Policy strikes are off.".to_string() };
+      ui.set_real_text(format!("{pay}\n\n{pol}").into()); }
+    ui.set_real_toggles(model(vec![
+        Item { title: "Payout delay".into(), sub: "Ad money is held and paid once a month, if it has reached $100".into(), flag: s.rl.pay, ..Default::default() },
+        Item { title: "Policy strikes".into(), sub: "Weak videos with misleading thumbnails can earn strikes".into(), flag: s.rl.st, ..Default::default() }]));
     ui.set_st_members(n(comm::members(s) as f64).into());
     ui.set_st_rpm(format!("${:.2}", s.vids.iter().map(|v| v.rv).sum::<f64>() / (s.views as f64).max(1.) * 1000.).into());
     // ---- shop
@@ -353,6 +360,7 @@ pub fn run(dir: PathBuf) {
             Err(e) => say(a, e) } do_save(a); });
     cb!(on_act, |a, ui, sec, i| { let r = match sec { 0 => sim::buy_upgrade(&mut a.st, i as usize), 1 => meta::hire(&mut a.st, i as usize),
         3 => extra::buy_skill(&mut a.st, i as usize), 4 => extra::buy_decor(&mut a.st, i as usize),
+        8 => { match i { 0 => { let on = !a.st.rl.pay; meta::set_payout_delay(&mut a.st, on); } _ => a.st.rl.st = !a.st.rl.st } Ok(()) }
         7 => { match i { 0 => a.st.auto_ads = !a.st.auto_ads, 1 => a.st.memb = !a.st.memb, _ => a.st.sup = !a.st.sup } Ok(()) }
         6 => { match meta::HONORS.get(i as usize) { Some(h) if a.st.honors.iter().any(|x| x == h.0) => { a.st.title = h.0.to_string(); Ok(()) } _ => Err("Unlock it first".into()) } }
         5 => extra::season_claim(&mut a.st, i as usize).map(|c| { a.st.note(format!("Season reward claimed: ${c:.0}")); }),

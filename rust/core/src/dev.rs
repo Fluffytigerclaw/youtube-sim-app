@@ -2,7 +2,7 @@
 //! any change marks the save as "cheats used" and relaxes the plausibility checks for that save only.
 use crate::{data::*, extra, meta, save, sim, state::*};
 
-pub const HELP: &str = "stats, adsall, comments N, subs N, addsubs N, unsub N, cash N, addcash N, hours N, views N, supers N, monetize, unmonetize, viral [id], boost [id] [hours], quality N, gear N, skills, decor, xp N, skip N, day, setday N, speed 0-3, nocd, spawn collab|sponsor|drama, event, trend N, algo up|down, delvid [id], clear, rename NAME, handle NAME, banner N, milestones, heal, hire ed|ta|cm|ag, hireall, fire ROLE, achall, ach ID, unach ID, golive, endlive, viewers N, hype N, goals, complete, race win|lose, season N, tut, clearnotif, god, inf, repeat K cmd";
+pub const HELP: &str = "stats, payout, strike, adsall, comments N, subs N, addsubs N, unsub N, cash N, addcash N, hours N, views N, supers N, monetize, unmonetize, viral [id], boost [id] [hours], quality N, gear N, skills, decor, xp N, skip N, day, setday N, speed 0-3, nocd, spawn collab|sponsor|drama, event, trend N, algo up|down, delvid [id], clear, rename NAME, handle NAME, banner N, milestones, heal, hire ed|ta|cm|ag, hireall, fire ROLE, achall, ach ID, unach ID, golive, endlive, viewers N, hype N, goals, complete, race win|lose, season N, tut, clearnotif, god, inf, repeat K cmd";
 pub const QUICK: [(&str, &str); 12] = [("Add $1,000", "addcash 1000"), ("Add 1K subs", "addsubs 1000"), ("Add 10K views", "views 10000"), ("Skip 24 hours", "skip 24"), ("Skip a week", "skip 168"), ("Monetize", "monetize"),
     ("Make latest viral", "viral"), ("Max gear", "gear 5"), ("Unlock honors", "achall"), ("Reset cooldowns", "nocd"), ("Hire everyone", "hireall"), ("Repair save", "heal")];
 
@@ -38,6 +38,8 @@ pub fn run(s: &mut State, line: &str) -> String {
             for v in s.vids.iter_mut() { v.views += n / k; v.likes += (n / k) as f64 * 0.04; } s.views += n; format!("added {n} views") }
         "comments" => { let n = num(a.first()).clamp(1., 100.) as usize; if s.vids.is_empty() { return "no videos".into(); } for _ in 0..n { let i = (s.rng.u() * s.vids.len() as f64) as usize % s.vids.len(); crate::comm::add_comment(s, i, None); } format!("added {n} comments") }
         "supers" => { let n = num(a.first()).max(0.); s.supers += n; s.cash += n; s.total_earned += n; format!("supers ${n:.0}") }
+        "payout" => { let p = s.rl.pend; s.cash += p; s.rl.paid += p; s.rl.pend = 0.; format!("paid out ${p:.2}") }
+        "strike" => { let d = s.t / 24; s.rl.strikes.push(d); s.rl.tot += 1; format!("{} strike(s)", s.rl.strikes.len()) }
         "adsall" => { for v in s.vids.iter_mut() { v.ads = true; } s.memb = true; s.sup = true; s.auto_ads = true; "ads, memberships and supers on".into() }
         "monetize" => { s.mon = true; s.eligible = true; s.applied_at = s.applied_at.max(1); "monetized".into() }
         "unmonetize" => { s.mon = false; s.eligible = false; s.applied_at = 0; "monetization removed".into() }

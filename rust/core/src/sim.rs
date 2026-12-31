@@ -119,7 +119,9 @@ pub fn tick(s: &mut State) {
     let mut nl = s.lf.floor(); s.lf -= nl;
     nl = nl.min((s.subs as f64 * 0.05).floor() + 1.).min(s.subs as f64).max(0.);
     s.subs -= nl as u64;
-    s.views += dv; s.hours += dh; s.cash += dm;
+    s.views += dv; s.hours += dh;
+    // with payout delay on, ad money waits as pending earnings until the next payout day
+    if s.rl.pay { s.rl.pend += dm; } else { s.cash += dm; }
     // memberships pay once a game day
     if s.mon && s.memb && s.t % 24 == 0 { let mr = (s.subs as f64 * 0.004).floor() * 0.17; s.cash += mr; s.total_earned += mr; }
     // community posts collect likes for two days

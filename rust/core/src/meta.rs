@@ -128,7 +128,7 @@ pub fn hourly(s: &mut State) {
         }
         s.ev.truncate(10);
     }
-    if s.t % 24 == 0 { crate::extra::race_daily(s); }
+    if s.t % 24 == 0 { crate::extra::race_daily(s); realism_daily(s); }
     if s.t % 24 == 14 { career_daily(s); }
     // honors every 5 hours
     if s.t % 5 == 0 {
@@ -279,5 +279,64 @@ mod tests {
         assert!(extra::quiz_finish(&mut s, 5).is_ok() && s.arc.qw == 1);
         assert!(s.honors.len() > 5, "honors {}", s.honors.len());
         assert!(crate::save::validate(&s).is_ok(), "{:?}", crate::save::validate(&s));
+    }
+}
+
+// ---------- money realism: payout delay and policy strikes ----------
+/// Days until the next payout day (day 20 of every 30-day cycle).
+pub fn next_pay(s: &State) -> u32 { (20 + 30 - (s.t / 24) % 30) % 30 }
+pub fn realism_daily(s: &mut State) {
+    let d = s.t / 24;
+    if s.rl.pay && d % 30 == 20 && s.rl.pend >= 100. {
+        let p = s.rl.pend; s.cash += p; s.rl.paid += p; s.rl.last = p; s.rl.pend = 0.;
+        s.note(format!("Ad payout received: ${p:.2}"));
+    }
+    s.rl.strikes.retain(|x| d.saturating_sub(*x) < 90);
+    if s.rl.pause > 0 && d >= s.rl.pause {
+        s.rl.pause = 0; let pv = std::mem::take(&mut s.rl.pv);
+        for v in s.vids.iter_mut() { if pv.contains(&v.id) { v.ads = true; } }
+        s.note("Your ad pause ended. Ads are back on.");
+    }
+    if s.rl.st && s.mon && s.rl.pause == 0 {
+        let t = s.t;
+        let bad = s.vids.iter().position(|v| !v.fmt.is_short() && !v.live && !v.flag && t.saturating_sub(v.t) < 168 && v.ctr >= 10. && v.q < 35.);
+        if let Some(i) = bad { if s.rng.u() < 0.15 {
+            s.vids[i].flag = true; s.rl.strikes.push(d); s.rl.tot += 1;
+            if s.rl.strikes.len() >= 3 {
+                s.mon = false; s.applied_at = 0; s.eligible = false; s.rl.strikes.clear();
+                s.note("Third strike. Monetization was removed. Meet the requirements again to re-apply.");
+            } else {
+                s.rl.pause = d + 14; s.rl.pv = s.vids.iter().filter(|v| v.ads).map(|v| v.id).collect();
+                for v in s.vids.iter_mut() { v.ads = false; }
+                let n = s.rl.strikes.len(); let title = s.vids[i].title.clone();
+                s.note(format!("Strike {n} of 3 for misleading thumbnails on \"{title}\". Ads are paused for 14 days."));
+            }
+        } }
+    }
+}
+/// Turn the payout delay on or off. Turning it off pays out whatever is pending right away.
+pub fn set_payout_delay(s: &mut State, on: bool) { if !on && s.rl.pay { s.cash += s.rl.pend; s.rl.paid += s.rl.pend; s.rl.pend = 0.; } s.rl.pay = on; }
+
+#[cfg(test)]
+mod realism_tests {
+    use super::*;
+    use crate::{sim, Fmt};
+    #[test] fn payouts_wait_until_day_20() {
+        let mut s = State::new(6); s.mon = true; s.subs = 5000; let _ = sim::upload(&mut s, Fmt::Vlog, 1, "", 0);
+        s.cash = 0.; s.rl.pend = 150.; let mut saw_pending = false; let mut paid_day = None;
+        for h in 0..24 * 65 { sim::tick(&mut s); if s.rl.pend > 0. { saw_pending = true; } if s.rl.paid > 0. && paid_day.is_none() { paid_day = Some(s.t / 24); } let _ = h; }
+        assert!(saw_pending, "ads should add to pending earnings");
+        assert_eq!(paid_day, Some(20), "money must arrive on payout day 20, not before (pending {} paid {})", s.rl.pend, s.rl.paid);
+        assert!(s.cash >= 150., "the payout reached the balance");
+        assert_eq!(next_pay(&State::new(1)), 20);
+        let before = s.rl.pend; set_payout_delay(&mut s, false); assert_eq!(s.rl.pend, 0.); assert!(s.cash >= before);
+        assert!(crate::save::validate(&s).is_ok());
+    }
+    #[test] fn three_strikes_remove_monetization() {
+        let mut s = State::new(8); s.mon = true;
+        let mut guard = 0;
+        while s.mon && guard < 80 { let _ = sim::upload(&mut s, Fmt::Vlog, 1, "", 0); s.vids[0].ctr = 12.; s.vids[0].q = 20.; for v in s.vids.iter_mut() { v.cd = 0; } for _ in 0..24 * 20 { sim::tick(&mut s); } guard += 1; }
+        assert!(!s.mon, "monetization should be removed after three strikes (strikes {})", s.rl.tot);
+        assert!(s.rl.tot >= 3);
     }
 }
